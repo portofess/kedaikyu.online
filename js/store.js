@@ -204,6 +204,12 @@ function renderShellChrome() {
               </div>`
             : ''
         }
+        <nav class="mobile-nav-pills" aria-label="Menu halaman mobile">
+          ${NAV_ITEMS.map(
+            (item) =>
+              `<a href="${item.href}" class="mobile-nav-pill ${PAGE === item.page ? 'is-active' : ''}">${item.label}</a>`
+          ).join('')}
+        </nav>
       </header>
     `;
   }

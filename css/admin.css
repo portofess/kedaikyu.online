@@ -730,3 +730,92 @@ body {
     transform: translateY(0);
   }
 }
+
+/* Responsive Mobile & Tablet Polish for Visual Admin Editor */
+@media (max-width: 959px) {
+  .admin-topbar {
+    height: auto;
+    min-height: 54px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .admin-topbar-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .admin-topbar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .visual-workspace .desktop-header {
+    height: auto;
+    padding: 10px 0;
+  }
+
+  .visual-workspace .desktop-header-inner {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .visual-workspace .desktop-nav {
+    display: none;
+  }
+
+  .visual-workspace .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    text-align: center;
+  }
+
+  .visual-workspace .hero-cta-row {
+    justify-content: center;
+  }
+
+  .visual-workspace .hero-subtitle {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .visual-workspace .hero-visual-stage {
+    min-height: 290px;
+  }
+
+  .visual-workspace .hero-arch {
+    width: 86%;
+    height: 230px;
+  }
+
+  .visual-workspace .hero-main-card {
+    width: 210px;
+  }
+
+  .visual-workspace .hero-float-card {
+    width: 104px;
+    padding: 6px;
+  }
+
+  .visual-workspace .hero-float-thumb {
+    height: 48px;
+    margin-bottom: 4px;
+  }
+
+  .visual-workspace .hero-float-name {
+    font-size: 9.5px;
+  }
+
+  .visual-workspace .hero-float-price {
+    font-size: 10px;
+  }
+
+  .visual-workspace .ve-tag {
+    opacity: 0.9;
+    font-size: 9px;
+    padding: 1px 6px;
+  }
+}
