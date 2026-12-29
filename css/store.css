@@ -3867,3 +3867,71 @@ body {
 .slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-price {
   color: #FFFFFF !important;
 }
+
+/* ==========================================================================
+   SLIM DOCKED CART SIDEBAR (NOT FLOATING, FULL-HEIGHT, NO LEFT BLUR/DIM)
+   ========================================================================== */
+.drawer-overlay {
+  justify-content: flex-end !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  pointer-events: none;
+  z-index: 85;
+}
+
+.drawer-panel {
+  width: 300px !important;
+  max-width: 88vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-left: 1.5px solid #E5E7EB !important;
+  box-shadow: -8px 0 28px rgba(17, 17, 19, 0.1) !important;
+  background: #FFFFFF !important;
+  pointer-events: auto;
+}
+
+.drawer-panel .modal-header {
+  padding: 16px 14px;
+  border-radius: 0;
+  border-bottom: 1px solid #ECECEF;
+  background: #FFFFFF;
+}
+
+.drawer-panel .modal-header h2 {
+  font-size: 15px;
+}
+
+.drawer-body {
+  padding: 8px 12px;
+}
+
+.drawer-footer {
+  padding: 12px;
+  border-top: 1px solid #ECECEF;
+  background: #FFFFFF;
+}
+
+.cart-item {
+  gap: 9px;
+  padding: 9px 0;
+}
+
+.cart-item-thumb {
+  width: 50px;
+  height: 50px;
+  border-radius: 9px;
+}
+
+.cart-item-title {
+  font-size: 12px;
+}
+
+.cart-item-variant {
+  font-size: 11px;
+  margin-bottom: 4px;
+}
