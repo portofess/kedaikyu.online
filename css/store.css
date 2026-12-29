@@ -4024,3 +4024,129 @@ body {
     padding: 18px 14px !important;
   }
 }
+
+/* ==========================================================================
+   PUSH PAGE LEFT NEATLY WHEN DESKTOP CART SIDEBAR IS OPEN (300px)
+   ========================================================================== */
+@media (min-width: 960px) {
+  body {
+    transition: margin-right 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .fab-wa {
+    transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+  }
+
+  body.cart-sidebar-open {
+    margin-right: 300px;
+  }
+
+  body.cart-sidebar-open .fab-wa {
+    right: 322px;
+  }
+
+  body.cart-sidebar-open .kq-toast {
+    left: calc((100vw - 300px) / 2);
+  }
+
+  body.cart-sidebar-open .container {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  body.cart-sidebar-open .desktop-header-inner {
+    gap: 12px;
+  }
+
+  body.cart-sidebar-open .desktop-nav {
+    gap: 2px;
+  }
+
+  body.cart-sidebar-open .desktop-nav a {
+    padding: 7px 9px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  body.cart-sidebar-open .product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px;
+  }
+
+  body.cart-sidebar-open .menu-slide,
+  body.cart-sidebar-open .menu-slide.is-custom-banner {
+    padding: 28px 56px !important;
+  }
+}
+
+/* Compact Desktop / Laptop Screens when Cart Sidebar is open (960px–1180px) */
+@media (min-width: 960px) and (max-width: 1180px) {
+  body.cart-sidebar-open .product-grid,
+  body.cart-sidebar-open .category-grid,
+  body.cart-sidebar-open .bestseller-grid,
+  body.cart-sidebar-open .steps-grid,
+  body.cart-sidebar-open .testimonial-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px;
+  }
+
+  body.cart-sidebar-open .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    text-align: center;
+  }
+
+  body.cart-sidebar-open .hero-cta-row {
+    justify-content: center;
+  }
+
+  body.cart-sidebar-open .hero-subtitle {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  body.cart-sidebar-open .hero-visual-stage {
+    min-height: 300px;
+  }
+
+  body.cart-sidebar-open .hero-main-card {
+    width: 240px;
+  }
+
+  body.cart-sidebar-open .brand-mark.has-logo {
+    height: 44px;
+  }
+
+  body.cart-sidebar-open .desktop-nav a {
+    padding: 6px 7px;
+    font-size: 12.5px;
+  }
+
+  body.cart-sidebar-open .header-actions {
+    gap: 6px;
+  }
+
+  body.cart-sidebar-open .header-actions .btn-sm {
+    padding: 7px 11px;
+    font-size: 12px;
+  }
+}
+
+/* Narrow Desktop (960px–1060px): keep header clean & avoid crowding */
+@media (min-width: 960px) and (max-width: 1060px) {
+  body.cart-sidebar-open .desktop-header-inner {
+    flex-wrap: wrap;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  body.cart-sidebar-open .desktop-header {
+    height: auto;
+  }
+
+  body.cart-sidebar-open .desktop-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}

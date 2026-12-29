@@ -1457,8 +1457,10 @@ function openOverlay(id) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.add('is-open');
-    // Keep page scrollable & clickable when floating Cart Sidebar is open
-    if (id !== 'cartOverlay') {
+    // Push page cleanly left when desktop cart sidebar is open (keep scrollable & clickable)
+    if (id === 'cartOverlay') {
+      document.body.classList.add('cart-sidebar-open');
+    } else {
       document.body.style.overflow = 'hidden';
     }
   }
@@ -1468,6 +1470,9 @@ function closeOverlay(id) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.remove('is-open');
+    if (id === 'cartOverlay') {
+      document.body.classList.remove('cart-sidebar-open');
+    }
     const blockingOpen = [...document.querySelectorAll('.overlay.is-open')].some(
       (ov) => ov.id !== 'cartOverlay'
     );
