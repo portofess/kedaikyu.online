@@ -3671,3 +3671,199 @@ html, body {
   border-color: #FFC9B0 !important;
   box-shadow: 0 16px 34px rgba(215, 25, 32, 0.12) !important;
 }
+
+/* ==========================================================================
+   FINAL FIX: PLAIN OFF-WHITE GRAY BG • TRUE STICKY GLASS HEADER + BORDER •
+   HIGH-CONTRAST TEXT ON RED vs WHITE CARDS (ZERO SPECIFICITY BUGS)
+   ========================================================================== */
+
+/* 1. Plain soft off-white gray background (NO pattern/blobs) on ALL pages */
+body {
+  background: #F6F7F9 !important;
+}
+
+.page-bg-shapes {
+  display: none !important;
+}
+
+.hero-section,
+.menu-slideshow-wrap,
+.section {
+  background: transparent !important;
+}
+
+.trust-strip,
+.page-intro {
+  background: #FFFFFF !important;
+  border-color: #E8E8ED !important;
+}
+
+/* 2. Make #siteHeader `display: contents` so sticky <header> sticks across the WHOLE page! */
+#siteHeader {
+  display: contents !important;
+}
+
+.desktop-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 80 !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(18px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(180%) !important;
+  border-bottom: 1.5px solid rgba(17, 17, 19, 0.12) !important;
+  box-shadow: 0 6px 24px rgba(17, 17, 19, 0.08) !important;
+}
+
+@media (max-width: 959px) {
+  .mobile-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 80 !important;
+    background: linear-gradient(160deg, rgba(215, 25, 32, 0.9) 0%, rgba(242, 92, 25, 0.88) 100%) !important;
+    backdrop-filter: blur(16px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(165%) !important;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 8px 24px rgba(185, 28, 28, 0.22) !important;
+  }
+}
+
+/* 3. Clean elevated white shapes on #F6F7F9 (keep existing layout structure) */
+.trust-item,
+.category-card,
+.bestseller-card,
+.step-card,
+.testimonial-card,
+.contact-card,
+.faq-item {
+  background: #FFFFFF;
+  border: 1px solid #EBEBEF;
+  box-shadow: 0 6px 20px rgba(17, 17, 19, 0.06), 0 1px 3px rgba(17, 17, 19, 0.04);
+}
+
+/* 4. HIGH-CONTRAST FIX — Explicitly override :nth-child(4n+1) specificity! */
+
+/* WHITE PRODUCT CARDS (menu.html & default .product-grid) */
+.product-grid .product-card,
+.product-grid .product-card:nth-child(4n + 1),
+.product-grid .product-card:nth-child(4n + 2),
+.product-grid .product-card:nth-child(4n + 3),
+.product-grid .product-card:nth-child(4n + 4),
+.product-grid.product-grid-white .product-card,
+.product-grid.product-grid-white .product-card:nth-child(4n + 1) {
+  background: #FFFFFF !important;
+  border: 1px solid #E8E8ED !important;
+  color: #111111 !important;
+  box-shadow: 0 6px 20px rgba(17, 17, 19, 0.065), 0 1px 3px rgba(17, 17, 19, 0.04) !important;
+}
+
+.product-grid .product-card .product-card-title,
+.product-grid .product-card:nth-child(4n + 1) .product-card-title {
+  color: #111111 !important;
+}
+
+.product-grid .product-card .product-card-sub,
+.product-grid .product-card:nth-child(4n + 1) .product-card-sub {
+  color: #6B7280 !important;
+}
+
+.product-grid .product-card .rating-meta,
+.product-grid .product-card:nth-child(4n + 1) .rating-meta {
+  color: #52525B !important;
+}
+
+.product-grid .product-card .price-current,
+.product-grid .product-card:nth-child(4n + 1) .price-current {
+  color: #D71920 !important;
+}
+
+.product-grid .product-card .price-old,
+.product-grid .product-card:nth-child(4n + 1) .price-old {
+  color: #9CA3AF !important;
+}
+
+.product-grid .product-card .add-circle-btn,
+.product-grid .product-card:nth-child(4n + 1) .add-circle-btn {
+  background: #D71920 !important;
+  color: #FFFFFF !important;
+}
+
+/* ALL-RED ROW CARDS (index.html #homeFeaturedGrid .product-grid-red) — Crisp WHITE text on DARK RED */
+.product-grid.product-grid-red .product-card,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1),
+.product-grid.product-grid-red .product-card:nth-child(4n + 2),
+.product-grid.product-grid-red .product-card:nth-child(4n + 3),
+.product-grid.product-grid-red .product-card:nth-child(4n + 4) {
+  background: linear-gradient(155deg, #C8151B 0%, #9E0E13 100%) !important;
+  border: 1px solid #8E0C11 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 12px 28px rgba(180, 20, 26, 0.24) !important;
+}
+
+.product-grid.product-grid-red .product-card .product-card-media,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .product-card-media {
+  background: #FFFFFF !important;
+}
+
+.product-grid.product-grid-red .product-card .product-card-title,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .product-card-title,
+.product-grid.product-grid-red .product-card .price-current,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .price-current,
+.product-grid.product-grid-red .product-card .rating-meta,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .rating-meta {
+  color: #FFFFFF !important;
+}
+
+.product-grid.product-grid-red .product-card .product-card-sub,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .product-card-sub,
+.product-grid.product-grid-red .product-card .price-old,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .price-old {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.product-grid.product-grid-red .product-card .star-icon,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .star-icon {
+  color: #FDE047 !important;
+}
+
+.product-grid.product-grid-red .product-card .add-circle-btn,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .add-circle-btn {
+  background: #FFFFFF !important;
+  color: #C8151B !important;
+}
+
+.product-grid.product-grid-red .product-card .add-circle-btn:hover,
+.product-grid.product-grid-red .product-card:nth-child(4n + 1) .add-circle-btn:hover {
+  background: #FFE8D6 !important;
+}
+
+/* Ensure white elevated cards inside .band-red always have sharp dark text */
+.band-red .category-card .category-card-title,
+.band-red .bestseller-card h3,
+.band-red .testimonial-card .testimonial-author strong,
+.band-red .step-card h3,
+.band-red .faq-item summary {
+  color: #111111 !important;
+}
+
+.band-red .bestseller-card .bestseller-desc,
+.band-red .testimonial-card .testimonial-text,
+.band-red .step-card p,
+.band-red .faq-item p {
+  color: #52525B !important;
+}
+
+.band-red .bestseller-card .price-current {
+  color: #D71920 !important;
+}
+
+/* Keep slide 1 text super crisp on red-orange gradient */
+.menu-slide.theme-cream .menu-slide-badge {
+  background: #FFFFFF;
+  color: #B8141A;
+}
+
+/* Fix white text on red thumbnail pill */
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-text,
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-price {
+  color: #FFFFFF !important;
+}

@@ -61,7 +61,7 @@ export const SEED_DATA = {
       "name": "Bumbu & Sambal",
       "slug": "bumbu-sambal",
       "icon": "jar",
-      "image": "assets/images/sambal-bumbu-botol.svg",
+      "image": "assets/images/sambal-bumbu-botol.jpg",
       "sort_order": 4,
       "is_active": true
     },
@@ -70,7 +70,7 @@ export const SEED_DATA = {
       "name": "Lauk Pendamping",
       "slug": "lauk-pendamping",
       "icon": "utensils",
-      "image": "assets/images/tempe-bumbu-pedas.svg",
+      "image": "assets/images/tempe-bumbu-pedas.jpg",
       "sort_order": 5,
       "is_active": true
     }
@@ -309,7 +309,7 @@ export const SEED_DATA = {
       "short_desc": "Bumbu & sambal khas Kedai-Q dalam jar rapat, serbaguna.",
       "description": "Gurih, harum rempah, serbaguna untuk tahu, tempe, bakwan, dan cocolan lauk.\n\nBerat bersih 200 gram. Simpan di kulkas setelah dibuka (tahan hingga 3 minggu).",
       "images_json": [
-        "assets/images/sambal-bumbu-botol.svg"
+        "assets/images/sambal-bumbu-botol.jpg"
       ],
       "is_bestseller": false,
       "is_new": false,
@@ -335,7 +335,7 @@ export const SEED_DATA = {
       "short_desc": "Sambal bawang segar dengan aroma bawang goreng yang kuat.",
       "description": "Sambal bawang dari cabai rawit, bawang merah, dan bawang putih. Pedas segar, cocok untuk lauk apa saja.\n\nBerat bersih 100 gram.",
       "images_json": [
-        "assets/images/sambal-bawang.svg"
+        "assets/images/sambal-bawang.jpg"
       ],
       "is_bestseller": false,
       "is_new": true,
@@ -362,7 +362,7 @@ export const SEED_DATA = {
       "short_desc": "Bumbu tabur praktis untuk gorengan, kentang, dan camilan.",
       "description": "Bumbu tabur instan untuk gorengan, kentang goreng, dan camilan lainnya.\n\nIsi 3 sachet @30gr.",
       "images_json": [
-        "assets/images/bumbu-tabur.svg"
+        "assets/images/bumbu-tabur.jpg"
       ],
       "is_bestseller": false,
       "is_new": false,
@@ -388,7 +388,7 @@ export const SEED_DATA = {
       "short_desc": "Pendamping tahu bumbu: tempe goreng dengan bumbu pedas gurih.",
       "description": "Tempe goreng kering renyah disiram bumbu pedas gurih khas Kedai-Q.\n\nIsi 8 potong. Nikmat untuk teman nasi.",
       "images_json": [
-        "assets/images/tempe-bumbu-pedas.svg"
+        "assets/images/tempe-bumbu-pedas.jpg"
       ],
       "is_bestseller": false,
       "is_new": false,

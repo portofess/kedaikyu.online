@@ -456,8 +456,8 @@ INSERT INTO public.categories (name, slug, icon, image, sort_order) VALUES
   ('Tahu Bumbu Siap Saji', 'tahu-bumbu-siap-saji', 'flame', 'assets/images/tahu-bumbu-original.jpg', 1),
   ('Varian Pedas', 'varian-pedas', 'chili', 'assets/images/tahu-bumbu-pedas.jpg', 2),
   ('Paket Hemat & Frozen', 'paket-frozen', 'box', 'assets/images/tahu-bumbu-frozen.jpg', 3),
-  ('Bumbu & Sambal', 'bumbu-sambal', 'jar', 'assets/images/sambal-bumbu-botol.svg', 4),
-  ('Lauk Pendamping', 'lauk-pendamping', 'utensils', 'assets/images/tempe-bumbu-pedas.svg', 5)
+  ('Bumbu & Sambal', 'bumbu-sambal', 'jar', 'assets/images/sambal-bumbu-botol.jpg', 4),
+  ('Lauk Pendamping', 'lauk-pendamping', 'utensils', 'assets/images/tempe-bumbu-pedas.jpg', 5)
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.products (category_id, name, slug, price, original_price, variants_json, weight_gram, stock, rating, sold_count, short_desc, description, images_json, is_bestseller, is_new, blibli_product_url, sort_order)
@@ -499,16 +499,16 @@ Awet: hingga 1 bulan di freezer.', '["assets/images/tahu-bumbu-frozen.jpg"]'::JS
 Cocok untuk reseller kecil, katering, atau stok keluarga besar.', '["assets/images/frozen-mix-40.jpg"]'::JSONB, false, true, 8),
   ('bumbu-sambal', 'Bumbu & Sambal Tahu Spesial Kedai-Q (Jar 200gr)', 'bumbu-sambal-tahu-spesial-200gr', 22000, 26000, '["Original Gurih","Pedas Rawit"]'::JSONB, 250, 90, 4.8, 140, 'Bumbu & sambal khas Kedai-Q dalam jar rapat, serbaguna.', 'Gurih, harum rempah, serbaguna untuk tahu, tempe, bakwan, dan cocolan lauk.
 
-Berat bersih 200 gram. Simpan di kulkas setelah dibuka (tahan hingga 3 minggu).', '["assets/images/sambal-bumbu-botol.svg"]'::JSONB, false, false, 9),
+Berat bersih 200 gram. Simpan di kulkas setelah dibuka (tahan hingga 3 minggu).', '["assets/images/sambal-bumbu-botol.jpg"]'::JSONB, false, false, 9),
   ('bumbu-sambal', 'Sambal Bawang Kedai-Q (Jar 100gr)', 'sambal-bawang-kedai-q-100gr', 18000, 22000, '["Pedas Sedang","Pedas Banget"]'::JSONB, 150, 70, 4.9, 175, 'Sambal bawang segar dengan aroma bawang goreng yang kuat.', 'Sambal bawang dari cabai rawit, bawang merah, dan bawang putih. Pedas segar, cocok untuk lauk apa saja.
 
-Berat bersih 100 gram.', '["assets/images/sambal-bawang.svg"]'::JSONB, false, true, 10),
+Berat bersih 100 gram.', '["assets/images/sambal-bawang.jpg"]'::JSONB, false, true, 10),
   ('bumbu-sambal', 'Bumbu Tabur Instan Kedai-Q (Isi 3 Sachet)', 'bumbu-tabur-instan-3-sachet', 15000, 18000, '["Original","Pedas","Balado"]'::JSONB, 90, 120, 4.7, 88, 'Bumbu tabur praktis untuk gorengan, kentang, dan camilan.', 'Bumbu tabur instan untuk gorengan, kentang goreng, dan camilan lainnya.
 
-Isi 3 sachet @30gr.', '["assets/images/bumbu-tabur.svg"]'::JSONB, false, false, 11),
+Isi 3 sachet @30gr.', '["assets/images/bumbu-tabur.jpg"]'::JSONB, false, false, 11),
   ('lauk-pendamping', 'Tempe Bumbu Pedas Kedai-Q (Isi 8 Pcs)', 'tempe-bumbu-pedas', 24000, 28000, '["Pedas Sedang","Pedas Gurih"]'::JSONB, 300, 50, 4.8, 110, 'Pendamping tahu bumbu: tempe goreng dengan bumbu pedas gurih.', 'Tempe goreng kering renyah disiram bumbu pedas gurih khas Kedai-Q.
 
-Isi 8 potong. Nikmat untuk teman nasi.', '["assets/images/tempe-bumbu-pedas.svg"]'::JSONB, false, false, 12)
+Isi 8 potong. Nikmat untuk teman nasi.', '["assets/images/tempe-bumbu-pedas.jpg"]'::JSONB, false, false, 12)
 ) AS p(cat_slug, name, slug, price, original_price, variants_json, weight_gram, stock, rating, sold_count, short_desc, description, images_json, is_bestseller, is_new, sort_order)
 JOIN public.categories c ON c.slug = p.cat_slug
 ON CONFLICT (slug) DO NOTHING;
