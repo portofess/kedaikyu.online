@@ -1,0 +1,168 @@
+/* ==========================================================================
+   Kedai-Q Design Tokens
+   Aligned with `marketplace-ecommerce-desktop` & `marketplace-ecommerce-mobile`
+   Color Concept: Merah & Oranye (Crimson-Orange Culinary Edition)
+   ========================================================================== */
+:root {
+  /* Surfaces */
+  --bg-page: #FFFFFF;
+  --bg-hero: #FFF7F3;
+  --bg-card: #FFFFFF;
+  --bg-card-subtle: #F7F7F9;
+  --bg-promo-dark: #111113;
+
+  /* Text / Ink */
+  --ink-primary: #111111;
+  --ink-secondary: #52525B;
+  --ink-muted: #71717A;
+  --ink-inverse: #FFFFFF;
+
+  /* Brand Merah & Oranye */
+  --brand-red: #D71920;
+  --brand-red-dark: #B51218;
+  --brand-orange: #F25C19;
+  --brand-orange-hover: #D9480F;
+  --brand-gradient: linear-gradient(135deg, #D71920 0%, #F25C19 60%, #FF8A3D 100%);
+  --brand-gradient-mobile: linear-gradient(160deg, #E62E04 0%, #D71920 55%, #F25C19 100%);
+  --brand-tint: #FFF1EB;
+  --brand-tint-strong: #FFE2D4;
+
+  /* Semantic Accents */
+  --accent-amber: #F59E0B;
+  --accent-dark-btn: #111111;
+  --success: #16A34A;
+  --success-bg: #DCFCE7;
+  --danger: #DC2626;
+  --danger-bg: #FEE2E2;
+  --highlight-strip: #FEF08A;
+
+  /* Borders & Lines */
+  --border-subtle: #ECECEF;
+  --border-input: #DFDFE5;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-float: 0 14px 36px rgba(17, 17, 17, 0.09);
+  --shadow-card-hover: 0 10px 26px rgba(215, 25, 32, 0.08);
+  --shadow-modal: 0 24px 64px rgba(17, 17, 17, 0.22);
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background: var(--bg-page);
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ZERO-CROP IMAGE STANDARD (Blibli original images preserved 100%) */
+.no-crop-frame {
+  background: var(--bg-card-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.no-crop-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+.no-crop-natural {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Shared Toast */
+.kq-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%) translateY(16px);
+  background: #111113;
+  color: #FFFFFF;
+  padding: 11px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9999;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.kq-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.kq-toast[data-type="success"] {
+  background: var(--success);
+}
+
+.kq-toast[data-type="error"] {
+  background: var(--danger);
+}
+
+/* Screen-reader helper */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

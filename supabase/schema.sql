@@ -1,0 +1,495 @@
+-- ============================================================================
+-- Kedai-Q (kedaikyu.online) — Supabase PostgreSQL Schema & Security Policies
+-- Ultra-lightweight E-Commerce Storefront + Manual Payment (Bank + QRIS) + WA
+-- ============================================================================
+-- Cara pakai:
+-- 1. Buka Supabase Dashboard -> SQL Editor -> New Query
+-- 2. Copy-paste seluruh isi file ini lalu klik RUN.
+-- 3. Buat akun admin di Authentication -> Users (Add User: email + password).
+-- 4. Jalankan perintah berikut untuk menjadikan user tersebut Admin:
+--    INSERT INTO public.admin_users (user_id, email)
+--    SELECT id, email FROM auth.users WHERE email = 'petanikota76@gmail.com';
+-- ============================================================================
+
+-- 1. Extensions
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 2. Admin Users Whitelist (Authorization via dedicated table, never user_metadata)
+CREATE TABLE IF NOT EXISTS public.admin_users (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Store Settings (Single-row config + Conditional QRIS)
+CREATE TABLE IF NOT EXISTS public.store_settings (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  store_name TEXT NOT NULL DEFAULT 'Kedai-Q',
+  brand_niche TEXT NOT NULL DEFAULT 'Kuliner • Tahu Bumbu',
+  tagline TEXT NOT NULL DEFAULT 'Gurihnya Tahu Bumbu Kedai-Q, Fresh & Bikin Nagih',
+  description TEXT NOT NULL DEFAULT 'Kedai-Q menghadirkan olahan tahu bumbu racikan khas dengan bahan segar pilihan, kemasan higienis, dan cita rasa gurih pedas yang pas untuk santapan keluarga maupun camilan harian.',
+  whatsapp TEXT NOT NULL DEFAULT '0819 3028 4485',
+  email TEXT NOT NULL DEFAULT 'petanikota76@gmail.com',
+  address TEXT NOT NULL DEFAULT 'Indonesia • Pengiriman Instant, Same Day & Reguler',
+  hours TEXT NOT NULL DEFAULT 'Setiap Hari, 08.00 – 21.00 WIB',
+  blibli_url TEXT NOT NULL DEFAULT 'https://s.blibli.com/GNtk/65i20czo',
+  hero_eyebrow TEXT NOT NULL DEFAULT 'KULINER KHAS • TAHU BUMBU',
+  hero_title TEXT NOT NULL DEFAULT 'Nikmati Tahu Bumbu Racikan Khas Kedai-Q',
+  hero_subtitle TEXT NOT NULL DEFAULT 'Dibuat segar setiap hari dengan bumbu rempah pilihan. Pesan praktis, bayar lewat Transfer Bank atau QRIS, dan konfirmasi langsung ke WhatsApp.',
+  hero_image TEXT NOT NULL DEFAULT 'assets/images/hero-tahu-bumbu.jpg',
+  announcement_text TEXT NOT NULL DEFAULT 'Tahu Bumbu Fresh Setiap Hari • Pembayaran Transfer Bank & QRIS • Konfirmasi Cepat via WhatsApp 0819 3028 4485',
+  qris_image TEXT NOT NULL DEFAULT '',
+  qris_merchant_name TEXT NOT NULL DEFAULT 'Kedai-Q',
+  qris_notes TEXT NOT NULL DEFAULT 'Scan QRIS di atas melalui m-Banking atau E-Wallet (GoPay, OVO, DANA, ShopeePay, LinkAja), lalu kirim bukti bayar ke WhatsApp.',
+  qris_active BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 4. Bank Accounts (Auto-logo mapped by bank_code; only active rows appear on checkout)
+CREATE TABLE IF NOT EXISTS public.bank_accounts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  bank_code TEXT NOT NULL,
+  bank_name TEXT NOT NULL,
+  account_number TEXT NOT NULL,
+  account_holder TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 5. Categories
+CREATE TABLE IF NOT EXISTS public.categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  icon TEXT NOT NULL DEFAULT 'utensils',
+  image TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 6. Products (Full Blibli-compatible description, variants & multi-image JSON, zero-crop)
+CREATE TABLE IF NOT EXISTS public.products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  price INTEGER NOT NULL CHECK (price >= 0),
+  original_price INTEGER CHECK (original_price IS NULL OR original_price >= 0),
+  variants_json JSONB NOT NULL DEFAULT '[]'::JSONB,
+  weight_gram INTEGER NOT NULL DEFAULT 250,
+  stock INTEGER NOT NULL DEFAULT 50 CHECK (stock >= 0),
+  rating NUMERIC(2,1) NOT NULL DEFAULT 4.9 CHECK (rating >= 0 AND rating <= 5),
+  sold_count INTEGER NOT NULL DEFAULT 0 CHECK (sold_count >= 0),
+  short_desc TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  images_json JSONB NOT NULL DEFAULT '[]'::JSONB,
+  is_bestseller BOOLEAN NOT NULL DEFAULT FALSE,
+  is_new BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  blibli_product_url TEXT NOT NULL DEFAULT 'https://s.blibli.com/GNtk/65i20czo',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 7. Orders (Public INSERT only; Admin SELECT/UPDATE/DELETE)
+CREATE TABLE IF NOT EXISTS public.orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_code TEXT NOT NULL UNIQUE,
+  customer_name TEXT NOT NULL CHECK (char_length(trim(customer_name)) >= 2),
+  customer_phone TEXT NOT NULL CHECK (char_length(trim(customer_phone)) >= 6),
+  customer_address TEXT NOT NULL CHECK (char_length(trim(customer_address)) >= 5),
+  notes TEXT NOT NULL DEFAULT '',
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('bank', 'qris', 'wa_only')),
+  bank_code TEXT NOT NULL DEFAULT '',
+  bank_name TEXT NOT NULL DEFAULT '',
+  bank_account_number TEXT NOT NULL DEFAULT '',
+  bank_account_holder TEXT NOT NULL DEFAULT '',
+  items_json JSONB NOT NULL DEFAULT '[]'::JSONB,
+  total_amount INTEGER NOT NULL CHECK (total_amount >= 0),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 8. Testimonials
+CREATE TABLE IF NOT EXISTS public.testimonials (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_name TEXT NOT NULL,
+  rating INTEGER NOT NULL DEFAULT 5 CHECK (rating >= 1 AND rating <= 5),
+  comment TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'Blibli',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ============================================================================
+-- Indexes (Lightweight & Fast Queries)
+-- ============================================================================
+CREATE INDEX IF NOT EXISTS idx_bank_accounts_active_order ON public.bank_accounts (is_active, sort_order, created_at);
+CREATE INDEX IF NOT EXISTS idx_categories_active_order ON public.categories (is_active, sort_order);
+CREATE INDEX IF NOT EXISTS idx_products_active_cat ON public.products (is_active, category_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_products_bestseller ON public.products (is_active, is_bestseller);
+CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders (created_at DESC);
+
+-- ============================================================================
+-- Explicit Grants for Supabase Data API (anon & authenticated)
+-- ============================================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
+GRANT SELECT ON public.store_settings TO anon, authenticated;
+GRANT UPDATE, INSERT ON public.store_settings TO authenticated;
+
+GRANT SELECT ON public.bank_accounts TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.bank_accounts TO authenticated;
+
+GRANT SELECT ON public.categories TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.categories TO authenticated;
+
+GRANT SELECT ON public.products TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.products TO authenticated;
+
+GRANT SELECT ON public.testimonials TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.testimonials TO authenticated;
+
+GRANT INSERT ON public.orders TO anon, authenticated;
+GRANT SELECT, UPDATE, DELETE ON public.orders TO authenticated;
+
+GRANT SELECT ON public.admin_users TO authenticated;
+
+-- ============================================================================
+-- Row Level Security (RLS) on Every Public Table
+-- ============================================================================
+ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bank_accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.testimonials ENABLE ROW LEVEL SECURITY;
+
+-- admin_users: authenticated users can only verify their own membership
+DROP POLICY IF EXISTS "admin_users_select_self" ON public.admin_users;
+CREATE POLICY "admin_users_select_self" ON public.admin_users
+  FOR SELECT TO authenticated
+  USING ((SELECT auth.uid()) = user_id);
+
+-- store_settings: public read, admin write
+DROP POLICY IF EXISTS "store_settings_public_read" ON public.store_settings;
+CREATE POLICY "store_settings_public_read" ON public.store_settings
+  FOR SELECT TO anon, authenticated
+  USING (TRUE);
+
+DROP POLICY IF EXISTS "store_settings_admin_update" ON public.store_settings;
+CREATE POLICY "store_settings_admin_update" ON public.store_settings
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "store_settings_admin_insert" ON public.store_settings;
+CREATE POLICY "store_settings_admin_insert" ON public.store_settings
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+-- bank_accounts: anon sees active only; admin manages all
+DROP POLICY IF EXISTS "bank_accounts_public_read_active" ON public.bank_accounts;
+CREATE POLICY "bank_accounts_public_read_active" ON public.bank_accounts
+  FOR SELECT TO anon
+  USING (is_active = TRUE AND char_length(trim(account_number)) > 0);
+
+DROP POLICY IF EXISTS "bank_accounts_auth_read" ON public.bank_accounts;
+CREATE POLICY "bank_accounts_auth_read" ON public.bank_accounts
+  FOR SELECT TO authenticated
+  USING (
+    (is_active = TRUE AND char_length(trim(account_number)) > 0)
+    OR EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid()))
+  );
+
+DROP POLICY IF EXISTS "bank_accounts_admin_insert" ON public.bank_accounts;
+CREATE POLICY "bank_accounts_admin_insert" ON public.bank_accounts
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "bank_accounts_admin_update" ON public.bank_accounts;
+CREATE POLICY "bank_accounts_admin_update" ON public.bank_accounts
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "bank_accounts_admin_delete" ON public.bank_accounts;
+CREATE POLICY "bank_accounts_admin_delete" ON public.bank_accounts
+  FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+-- categories: public read active, admin full CRUD
+DROP POLICY IF EXISTS "categories_public_read" ON public.categories;
+CREATE POLICY "categories_public_read" ON public.categories
+  FOR SELECT TO anon
+  USING (is_active = TRUE);
+
+DROP POLICY IF EXISTS "categories_auth_read" ON public.categories;
+CREATE POLICY "categories_auth_read" ON public.categories
+  FOR SELECT TO authenticated
+  USING (is_active = TRUE OR EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "categories_admin_insert" ON public.categories;
+CREATE POLICY "categories_admin_insert" ON public.categories
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "categories_admin_update" ON public.categories;
+CREATE POLICY "categories_admin_update" ON public.categories
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "categories_admin_delete" ON public.categories;
+CREATE POLICY "categories_admin_delete" ON public.categories
+  FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+-- products: public read active, admin full CRUD
+DROP POLICY IF EXISTS "products_public_read" ON public.products;
+CREATE POLICY "products_public_read" ON public.products
+  FOR SELECT TO anon
+  USING (is_active = TRUE);
+
+DROP POLICY IF EXISTS "products_auth_read" ON public.products;
+CREATE POLICY "products_auth_read" ON public.products
+  FOR SELECT TO authenticated
+  USING (is_active = TRUE OR EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "products_admin_insert" ON public.products;
+CREATE POLICY "products_admin_insert" ON public.products
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "products_admin_update" ON public.products;
+CREATE POLICY "products_admin_update" ON public.products
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "products_admin_delete" ON public.products;
+CREATE POLICY "products_admin_delete" ON public.products
+  FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+-- orders: public INSERT (status forced pending), ONLY admin can SELECT/UPDATE/DELETE
+DROP POLICY IF EXISTS "orders_public_insert" ON public.orders;
+CREATE POLICY "orders_public_insert" ON public.orders
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    status = 'pending'
+    AND total_amount >= 0
+    AND jsonb_typeof(items_json) = 'array'
+    AND jsonb_array_length(items_json) > 0
+  );
+
+DROP POLICY IF EXISTS "orders_admin_select" ON public.orders;
+CREATE POLICY "orders_admin_select" ON public.orders
+  FOR SELECT TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "orders_admin_update" ON public.orders;
+CREATE POLICY "orders_admin_update" ON public.orders
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "orders_admin_delete" ON public.orders;
+CREATE POLICY "orders_admin_delete" ON public.orders
+  FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+-- testimonials: public read active, admin full CRUD
+DROP POLICY IF EXISTS "testimonials_public_read" ON public.testimonials;
+CREATE POLICY "testimonials_public_read" ON public.testimonials
+  FOR SELECT TO anon, authenticated
+  USING (is_active = TRUE OR EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "testimonials_admin_insert" ON public.testimonials;
+CREATE POLICY "testimonials_admin_insert" ON public.testimonials
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "testimonials_admin_update" ON public.testimonials;
+CREATE POLICY "testimonials_admin_update" ON public.testimonials
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS "testimonials_admin_delete" ON public.testimonials;
+CREATE POLICY "testimonials_admin_delete" ON public.testimonials
+  FOR DELETE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+
+-- ============================================================================
+-- Supabase Storage Bucket & Policies (kedaikyu-media: Products + QRIS)
+-- Upsert requires INSERT + SELECT + UPDATE
+-- ============================================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'kedaikyu-media',
+  'kedaikyu-media',
+  TRUE,
+  5242880,
+  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "kedaikyu_media_public_read" ON storage.objects;
+CREATE POLICY "kedaikyu_media_public_read" ON storage.objects
+  FOR SELECT TO anon, authenticated
+  USING (bucket_id = 'kedaikyu-media');
+
+DROP POLICY IF EXISTS "kedaikyu_media_admin_insert" ON storage.objects;
+CREATE POLICY "kedaikyu_media_admin_insert" ON storage.objects
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'kedaikyu-media'
+    AND EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid()))
+  );
+
+DROP POLICY IF EXISTS "kedaikyu_media_admin_update" ON storage.objects;
+CREATE POLICY "kedaikyu_media_admin_update" ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (
+    bucket_id = 'kedaikyu-media'
+    AND EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid()))
+  )
+  WITH CHECK (
+    bucket_id = 'kedaikyu-media'
+    AND EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid()))
+  );
+
+DROP POLICY IF EXISTS "kedaikyu_media_admin_delete" ON storage.objects;
+CREATE POLICY "kedaikyu_media_admin_delete" ON storage.objects
+  FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'kedaikyu-media'
+    AND EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid()))
+  );
+
+-- ============================================================================
+-- Seed Default Store Settings, Categories & Starter Products
+-- Note: bank_accounts stays EMPTY and qris_active stays FALSE by default so
+-- payment options ONLY appear after admin adds a bank or uploads QRIS.
+-- ============================================================================
+INSERT INTO public.store_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.categories (name, slug, icon, image, sort_order) VALUES
+  ('Tahu Bumbu Siap Saji', 'tahu-bumbu-siap-saji', 'flame', 'assets/images/tahu-bumbu-original.jpg', 1),
+  ('Varian Pedas', 'varian-pedas', 'chili', 'assets/images/tahu-bumbu-pedas.jpg', 2),
+  ('Paket Frozen', 'paket-frozen', 'box', 'assets/images/tahu-bumbu-frozen.svg', 3),
+  ('Bumbu & Sambal', 'bumbu-sambal', 'jar', 'assets/images/sambal-bumbu-botol.svg', 4)
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO public.products (
+  category_id, name, slug, price, original_price, variants_json, weight_gram,
+  stock, rating, sold_count, short_desc, description, images_json, is_bestseller, is_new, sort_order
+)
+SELECT
+  c.id,
+  p.name,
+  p.slug,
+  p.price,
+  p.original_price,
+  p.variants_json,
+  p.weight_gram,
+  p.stock,
+  p.rating,
+  p.sold_count,
+  p.short_desc,
+  p.description,
+  p.images_json,
+  p.is_bestseller,
+  p.is_new,
+  p.sort_order
+FROM (
+  VALUES
+    (
+      'tahu-bumbu-siap-saji',
+      'Tahu Bumbu Original Kedai-Q (Isi 10 Pcs)',
+      'tahu-bumbu-original-kedai-q',
+      25000,
+      30000,
+      '["Original Gurih", "Sedang", "Extra Bawang Goreng"]'::JSONB,
+      350,
+      80,
+      4.9,
+      320,
+      'Tahu goreng renyah di luar, lembut di dalam, disiram racikan bumbu khas Kedai-Q.',
+      E'Tahu Bumbu Original khas Kedai-Q dibuat setiap hari dari tahu pilihan berkualitas tanpa pengawet, dipadukan dengan racikan bumbu rempah gurih-manis yang meresap sempurna.\n\nKeunggulan Produk:\n• Isi 10 potong tahu bumbu siap santap + bumbu terpisah agar tetap renyah\n• Kemasan food-grade higienis & rapat\n• Cocok untuk camilan keluarga, lauk nasi hangat, maupun sajian acara\n\nCatatan: Admin dapat mengganti foto, harga, varian, dan deskripsi ini kapan saja di Admin Panel agar 100% sama dengan katalog Blibli Kedai-Q.',
+      '["assets/images/tahu-bumbu-original.jpg", "assets/images/hero-tahu-bumbu.jpg"]'::JSONB,
+      TRUE,
+      TRUE,
+      1
+    ),
+    (
+      'varian-pedas',
+      'Tahu Bumbu Pedas Mantap Kedai-Q (Isi 10 Pcs)',
+      'tahu-bumbu-pedas-mantap',
+      27000,
+      32000,
+      '["Pedas Level 1", "Pedas Level 2", "Pedas Gila Level 3"]'::JSONB,
+      350,
+      65,
+      4.9,
+      245,
+      'Sensasi pedas cabai rawit segar berpadu bumbu gurih aromatik khas Kedai-Q.',
+      E'Bagi pencinta pedas, Tahu Bumbu Pedas Mantap Kedai-Q diracik menggunakan cabai rawit merah segar, bawang putih goreng renyah, dan rempah pilihan.\n\nDetail Produk:\n• Isi 10 potong tahu goreng hangat + saus bumbu pedas khas\n• Pilihan tingkat kepedasan Level 1 hingga Level 3\n• Tanpa pengawet buatan, dibuat fresh sesuai pesanan',
+      '["assets/images/tahu-bumbu-pedas.jpg", "assets/images/hero-tahu-bumbu.jpg"]'::JSONB,
+      TRUE,
+      FALSE,
+      2
+    ),
+    (
+      'paket-frozen',
+      'Paket Tahu Bumbu Frozen Siap Masak (Isi 20 Pcs)',
+      'paket-tahu-bumbu-frozen-20',
+      45000,
+      52000,
+      '["Bumbu Original", "Bumbu Pedas", "Mix Original + Pedas"]'::JSONB,
+      700,
+      50,
+      5.0,
+      180,
+      'Praktis stok di freezer! Tinggal goreng/air-fryer 5 menit lalu siram bumbu khas Kedai-Q.',
+      E'Paket hemat Tahu Bumbu Frozen Kedai-Q dikemas vakum kedap udara sehingga aman dikirim dan praktis disimpan sebagai stok lauk atau camilan di rumah.\n\nIsi Paket:\n• 20 potong tahu bumbu kemasan vakum higienis\n• 2 pouch bumbu rempah khas Kedai-Q\n• Cara penyajian: Goreng/air-fryer 4–5 menit, tiriskan, lalu tuang bumbu sesuai selera\n• Ketahanan: 3 hari suhu ruang (pengiriman), hingga 1 bulan di freezer',
+      '["assets/images/tahu-bumbu-frozen.svg"]'::JSONB,
+      TRUE,
+      TRUE,
+      3
+    ),
+    (
+      'bumbu-sambal',
+      'Bumbu & Sambal Tahu Spesial Kedai-Q (Jar 200gr)',
+      'bumbu-sambal-tahu-spesial-200gr',
+      22000,
+      26000,
+      '["Original Gurih", "Pedas Rawit"]'::JSONB,
+      250,
+      90,
+      4.8,
+      140,
+      'Racikan bumbu & sambal khas Kedai-Q dalam kemasan jar rapat, cocok untuk aneka gorengan.',
+      E'Bumbu & Sambal Tahu Spesial Kedai-Q dikemas dalam jar tersegel rapat. Gurih, harum rempah, dan serbaguna untuk tahu, tempe, bakwan, maupun cocolan lauk sehari-hari.\n\nBerat bersih: 200 gram\nPenyimpanan: Simpan di kulkas setelah dibuka untuk menjaga kesegaran hingga 3 minggu.',
+      '["assets/images/sambal-bumbu-botol.svg"]'::JSONB,
+      FALSE,
+      TRUE,
+      4
+    )
+) AS p(cat_slug, name, slug, price, original_price, variants_json, weight_gram, stock, rating, sold_count, short_desc, description, images_json, is_bestseller, is_new, sort_order)
+JOIN public.categories c ON c.slug = p.cat_slug
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO public.testimonials (customer_name, rating, comment, source)
+SELECT * FROM (
+  VALUES
+    ('Rina Kusuma', 5, 'Tahu bumbunya gurih banget dan bumbunya meresap! Pengemasan rapi banget, sampai rumah masih fresh.', 'Blibli'),
+    ('Budi Santoso', 5, 'Varian pedas mantapnya nagih, cocok banget buat cemilan sore sama keluarga. Admin WA juga super ramah & cepat.', 'WhatsApp'),
+    ('Siti Rahmawati', 5, 'Pesan paket frozen buat stok di rumah, praktis tinggal air-fryer terus siram bumbunya. Anak-anak suka semua!', 'Blibli')
+) AS t(customer_name, rating, comment, source)
+WHERE NOT EXISTS (SELECT 1 FROM public.testimonials LIMIT 1);

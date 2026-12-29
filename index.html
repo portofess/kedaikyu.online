@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kedai-Q — Tahu Bumbu Racikan Khas | kedaikyu.online</title>
+  <meta name="description" content="Kedai-Q menyajikan tahu bumbu racikan khas yang gurih, segar setiap hari, dan praktis dipesan online. Bayar via Transfer Bank atau QRIS dan konfirmasi cepat ke WhatsApp.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/store.css">
+</head>
+<body>
+  <!-- DESKTOP TOP ANNOUNCEMENT BAR -->
+  <div class="announcement-bar" id="announcementBar">
+    <span class="announcement-dot"></span>
+    <span id="announcementText">Tahu Bumbu Fresh Setiap Hari • Pembayaran Transfer Bank &amp; QRIS • Konfirmasi Cepat via WhatsApp 0819 3028 4485</span>
+  </div>
+
+  <!-- DESKTOP STICKY HEADER -->
+  <header class="desktop-header">
+    <div class="container desktop-header-inner">
+      <a href="#beranda" class="brand-logo">
+        <span class="brand-mark">Q</span>
+        <span>
+          <span id="desktopBrandName">Kedai-Q</span>
+          <span class="brand-sub" id="desktopBrandNiche">Kuliner • Tahu Bumbu</span>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navigasi utama">
+        <a href="#beranda" class="is-active">Beranda</a>
+        <a href="#kategori">Kategori</a>
+        <a href="#katalog">Menu Tahu Bumbu</a>
+        <a href="#terlaris">Terlaris</a>
+        <a href="#cara-pesan">Cara Pesan</a>
+        <a href="#kontak">Kontak</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="admin.html" class="btn btn-outline btn-sm" title="Masuk Admin Panel">Admin</a>
+        <button type="button" class="icon-btn" id="desktopCartBtn" aria-label="Buka Keranjang Belanja">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span class="cart-badge is-empty" data-cart-count>0</span>
+        </button>
+        <a href="#" id="desktopWaBtn" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-pill">Chat WA</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MOBILE CURVED CRIMSON-ORANGE HEADER -->
+  <header class="mobile-header" id="mobileTop">
+    <div class="mobile-header-top">
+      <a href="#mobileTop" class="mobile-brand">
+        <span class="mobile-brand-badge">Q</span>
+        <span id="mobileBrandName">Kedai-Q</span>
+      </a>
+      <div class="mobile-header-icons">
+        <a href="admin.html" class="mobile-icon-btn" aria-label="Admin Panel" title="Admin Panel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </a>
+        <button type="button" class="mobile-icon-btn" id="mobileCartBtn" aria-label="Buka Keranjang">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span class="cart-badge is-empty" data-cart-count>0</span>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-search-pill">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" id="mobileSearchInput" placeholder="Cari menu tahu bumbu favoritmu..." aria-label="Cari produk">
+    </div>
+  </header>
+
+  <!-- MOBILE HERO PROMO CARD -->
+  <section class="mobile-promo-wrap" aria-label="Promo Kedai-Q">
+    <div class="mobile-promo-card">
+      <div>
+        <span style="font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#FDE047;">KULINER TAHU BUMBU</span>
+        <h1 id="mobileHeroTitle">Nikmati Tahu Bumbu Racikan Khas Kedai-Q</h1>
+        <p>Fresh setiap hari • Bayar Transfer / QRIS &amp; Konfirmasi WA</p>
+        <a href="#katalog" class="btn btn-white btn-sm btn-pill">Pesan Sekarang →</a>
+      </div>
+      <div class="mobile-promo-thumb no-crop-frame">
+        <img id="mobileHeroImg" src="assets/images/hero-tahu-bumbu.jpg" alt="Tahu Bumbu Kedai-Q">
+      </div>
+    </div>
+  </section>
+
+  <!-- MOBILE QUICK CATEGORY SHORTCUTS -->
+  <div class="mobile-shortcuts" id="mobileShortcuts"></div>
+
+  <main>
+    <!-- DESKTOP EDITORIAL SPLIT HERO -->
+    <section class="hero-section" id="beranda">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-eyebrow" id="heroEyebrow">KULINER KHAS • TAHU BUMBU</span>
+          <h1 class="hero-title" id="heroTitle">Nikmati Tahu Bumbu Racikan Khas Kedai-Q</h1>
+          <p class="hero-subtitle" id="heroSubtitle">
+            Dibuat segar setiap hari dengan bumbu rempah pilihan. Pesan praktis, bayar lewat Transfer Bank atau QRIS, dan konfirmasi langsung ke WhatsApp.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#katalog" class="btn btn-primary">Pesan Sekarang →</a>
+            <a href="#terlaris" class="btn btn-outline">Menu Terlaris</a>
+          </div>
+          <div class="hero-proof">
+            <div class="avatar-stack" aria-hidden="true">
+              <span class="avatar-dot" style="background:#D71920;">R</span>
+              <span class="avatar-dot" style="background:#F25C19;">B</span>
+              <span class="avatar-dot" style="background:#F59E0B;">S</span>
+              <span class="avatar-dot" style="background:#111113;">A</span>
+            </div>
+            <span><strong>4.9/5</strong> • Dipercaya pelanggan Kedai-Q &amp; Blibli</span>
+          </div>
+        </div>
+
+        <div class="hero-visual-stage">
+          <div class="hero-arch" aria-hidden="true"></div>
+          <div class="hero-main-card">
+            <div class="no-crop-frame">
+              <img id="heroMainImg" src="assets/images/hero-tahu-bumbu.jpg" alt="Tahu Bumbu Spesial Kedai-Q">
+            </div>
+          </div>
+          <div id="heroFloatCards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRUST / VALUE PROPOSITION STRIP -->
+    <section class="trust-strip" aria-label="Keunggulan Kedai-Q">
+      <div class="container trust-grid">
+        <div class="trust-item">
+          <span class="trust-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c.5 4.5-3 6.5-3 10.5a5 5 0 0 0 10 0c0-3-2-5.5-4-7.5-.5 2-1.5 3-3 3z"/></svg>
+          </span>
+          <div>
+            <h3>Fresh Setiap Hari</h3>
+            <p>Racikan tahu &amp; bumbu segar</p>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </span>
+          <div>
+            <h3>Transfer Bank &amp; QRIS</h3>
+            <p>Tanpa biaya gateway tambahan</p>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </span>
+          <div>
+            <h3>Kemasan Higienis</h3>
+            <p>Aman &amp; rapi untuk pengiriman</p>
+          </div>
+        </div>
+        <div class="trust-item">
+          <span class="trust-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          </span>
+          <div>
+            <h3>Konfirmasi Cepat WA</h3>
+            <p>Langsung terhubung ke admin</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOP BY CATEGORIES -->
+    <section class="section" id="kategori">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Kategori Menu Kedai-Q</h2>
+            <p class="section-sub">Pilih kategori favorit sesuai selera Anda</p>
+          </div>
+          <a href="#katalog" class="section-link" id="resetCatLink">Semua Menu →</a>
+        </div>
+        <div class="category-grid" id="categoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- PRODUCT CATALOG -->
+    <section class="section" id="katalog" style="padding-top:16px;">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Katalog Tahu Bumbu</h2>
+            <p class="section-sub">Klik foto atau nama produk untuk detail lengkap &amp; pilihan varian</p>
+          </div>
+          <a href="#" id="blibliCatalogLink" target="_blank" rel="noopener" class="section-link">Toko Resmi Blibli →</a>
+        </div>
+
+        <div class="catalog-toolbar">
+          <div class="filter-pills" id="filterPills"></div>
+          <div class="desktop-search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="desktopSearchInput" placeholder="Cari tahu bumbu, frozen, sambal...">
+          </div>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+      </div>
+    </section>
+
+    <!-- BEST SELLERS (3-COLUMN HORIZONTAL FEATURE CARDS) -->
+    <section class="section" id="terlaris">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Menu Terlaris</h2>
+            <p class="section-sub">Pilihan favorit pelanggan yang paling sering dipesan ulang</p>
+          </div>
+        </div>
+        <div class="bestseller-grid" id="bestsellerGrid"></div>
+      </div>
+    </section>
+
+    <!-- DUAL PROMO BANNER (50/50 SPLIT) -->
+    <section class="section" style="padding-top:12px;">
+      <div class="container promo-split">
+        <div class="promo-card promo-card-hot">
+          <div>
+            <span class="promo-eyebrow">Paket Hemat &amp; Keluarga</span>
+            <h3>Stok Tahu Bumbu di Rumah Makin Praktis</h3>
+            <p>Tersedia varian siap santap maupun frozen vakum + bumbu khas Kedai-Q. Pesan banyak lebih hemat!</p>
+            <a href="#katalog" class="btn btn-white btn-pill btn-sm">Pilih Paket Sekarang</a>
+          </div>
+          <div class="promo-img-box no-crop-frame">
+            <img src="assets/images/tahu-bumbu-original.jpg" alt="Paket Hemat Tahu Bumbu Kedai-Q">
+          </div>
+        </div>
+
+        <div class="promo-card promo-card-dark">
+          <div>
+            <span class="promo-eyebrow" style="color:#FF8A3D;">Pesanan Acara &amp; Blibli</span>
+            <h3>Order Partai, Arisan, atau Cek Toko Blibli Kami</h3>
+            <p>Butuh pesanan dalam jumlah banyak atau ingin cek katalog resmi Kedai-Q di Blibli? Hubungi kami langsung.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <a href="#" id="promoWaLink" target="_blank" rel="noopener" class="btn btn-primary btn-pill btn-sm">Chat WhatsApp</a>
+              <a href="#" id="promoBlibliLink" target="_blank" rel="noopener" class="btn btn-white btn-pill btn-sm">Buka Blibli</a>
+            </div>
+          </div>
+          <div class="promo-img-box no-crop-frame" style="background:rgba(255,255,255,0.08);">
+            <img src="assets/images/tahu-bumbu-pedas.jpg" alt="Tahu Bumbu Pedas Kedai-Q">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO ORDER -->
+    <section class="section" id="cara-pesan">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Cara Pemesanan Mudah</h2>
+            <p class="section-sub">Tanpa ribet — pilih menu, bayar transfer/QRIS, langsung konfirmasi WA</p>
+          </div>
+        </div>
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num">1</span>
+            <h3>Pilih Menu &amp; Varian</h3>
+            <p>Pilih tahu bumbu favorit Anda, tentukan varian dan jumlah, lalu masukkan ke keranjang.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">2</span>
+            <h3>Isi Data Pengiriman</h3>
+            <p>Masukkan nama, nomor WhatsApp aktif, dan alamat pengiriman secara lengkap.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">3</span>
+            <h3>Bayar Transfer / QRIS</h3>
+            <p>Pilih rekening bank resmi Kedai-Q atau scan QRIS yang tersedia di halaman pembayaran.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">4</span>
+            <h3>Konfirmasi via WA</h3>
+            <p>Klik tombol konfirmasi WhatsApp untuk mengirim detail order &amp; bukti bayar ke admin.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section class="section" style="padding-top:12px;">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Kata Pelanggan Kedai-Q</h2>
+            <p class="section-sub">Ulasan nyata dari penikmat Tahu Bumbu Kedai-Q</p>
+          </div>
+        </div>
+        <div class="testimonial-grid" id="testimonialGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer" id="kontak">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand-logo footer-brand">
+            <span class="brand-mark">Q</span>
+            <span id="footerBrandName">Kedai-Q</span>
+          </div>
+          <p class="footer-desc" id="footerDesc">
+            Kedai-Q menghadirkan olahan tahu bumbu racikan khas dengan bahan segar pilihan, kemasan higienis, dan cita rasa gurih pedas yang pas untuk santapan keluarga maupun camilan harian.
+          </p>
+          <a href="#" id="footerWaBtn" target="_blank" rel="noopener" class="btn btn-wa btn-sm btn-pill">WhatsApp: 0819 3028 4485</a>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Kontak &amp; Toko</h3>
+          <ul class="footer-list">
+            <li>WhatsApp: <strong id="footerWaText" style="color:#fff;">0819 3028 4485</strong></li>
+            <li>Email: <a id="footerEmailLink" href="mailto:petanikota76@gmail.com">petanikota76@gmail.com</a></li>
+            <li>Website: <span>kedaikyu.online</span></li>
+            <li id="footerHours">Setiap Hari, 08.00 – 21.00 WIB</li>
+            <li id="footerAddress">Indonesia • Pengiriman Instant, Same Day &amp; Reguler</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Tautan Cepat</h3>
+          <ul class="footer-list">
+            <li><a href="#katalog">Katalog Tahu Bumbu</a></li>
+            <li><a href="#terlaris">Menu Terlaris</a></li>
+            <li><a href="#cara-pesan">Cara Pemesanan</a></li>
+            <li><a href="#" id="footerBlibliLink" target="_blank" rel="noopener">Toko Resmi di Blibli</a></li>
+            <li><a href="admin.html">Login Admin Toko</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span id="yearNow">2026</span> Kedai-Q (kedaikyu.online). Hak cipta dilindungi.</span>
+        <span id="dbModeBadge" style="opacity:.75;"></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- FLOATING WHATSAPP (DESKTOP) -->
+  <a href="#" id="fabWaLink" class="fab-wa" target="_blank" rel="noopener" aria-label="Chat WhatsApp Kedai-Q" title="Chat WhatsApp Kedai-Q">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+  </a>
+
+  <!-- MOBILE FIXED BOTTOM TAB BAR (4 TABS) -->
+  <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+    <a href="#mobileTop" class="bottom-tab is-active" data-tab="home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Beranda</span>
+    </a>
+    <a href="#katalog" class="bottom-tab" data-tab="catalog">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Menu</span>
+    </a>
+    <button type="button" class="bottom-tab" id="mobileBottomCartBtn" data-tab="cart">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <span>Keranjang</span>
+      <span class="cart-badge is-empty" data-cart-count>0</span>
+    </button>
+    <a href="#" id="mobileBottomWa" target="_blank" rel="noopener" class="bottom-tab" data-tab="wa">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>Chat WA</span>
+    </a>
+  </nav>
+
+  <!-- PRODUCT DETAIL MODAL (PDP — ZERO-CROP GALLERY + FULL DESCRIPTION) -->
+  <div class="overlay" id="pdpOverlay" role="dialog" aria-modal="true" aria-labelledby="pdpModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="pdpModalTitle">Detail Produk</h2>
+        <button type="button" class="modal-close" data-close-modal="pdpOverlay" aria-label="Tutup">×</button>
+      </div>
+      <div id="pdpContent"></div>
+    </div>
+  </div>
+
+  <!-- CART DRAWER -->
+  <div class="overlay drawer-overlay" id="cartOverlay" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+    <div class="drawer-panel">
+      <div class="modal-header">
+        <h2 id="cartDrawerTitle">Keranjang Belanja</h2>
+        <button type="button" class="modal-close" data-close-modal="cartOverlay" aria-label="Tutup">×</button>
+      </div>
+      <div class="drawer-body" id="cartBody"></div>
+      <div class="drawer-footer" id="cartFooter"></div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT & PAYMENT INSTRUCTION MODAL (NO PAYMENT GATEWAY -> WA CONFIRMATION) -->
+  <div class="overlay" id="checkoutOverlay" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-header">
+        <h2 id="checkoutModalTitle">Checkout Pesanan</h2>
+        <button type="button" class="modal-close" data-close-modal="checkoutOverlay" aria-label="Tutup">×</button>
+      </div>
+      <div class="checkout-body" id="checkoutContent"></div>
+    </div>
+  </div>
+
+  <!-- FULL-SIZE ZERO-CROP IMAGE LIGHTBOX -->
+  <div class="overlay lightbox-overlay" id="lightboxOverlay" role="dialog" aria-modal="true" aria-label="Lihat Gambar Ukuran Penuh">
+    <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Tutup gambar">×</button>
+    <img id="lightboxImg" class="lightbox-img" src="" alt="Preview gambar penuh tanpa crop">
+  </div>
+
+  <script type="module" src="js/store.js"></script>
+</body>
+</html>
