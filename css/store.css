@@ -3425,27 +3425,36 @@ html, body {
   background: linear-gradient(135deg, #FFF5EC 0%, #FFE2CC 100%);
 }
 
-.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) {
-  background: #D71920;
-  border-color: #B8141A;
-  color: #FFFFFF;
-}
-.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-text,
-.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-price {
-  color: #FFFFFF;
-}
-.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-img {
-  background: #FFFFFF;
+/* All slideshow thumbnail pills stay clean white with readable dark text */
+.slide-thumbs .slide-thumb-btn,
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1),
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 2),
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 3) {
+  background: #FFFFFF !important;
+  border-color: #E5E7EB !important;
+  color: #111111 !important;
+  box-shadow: 0 4px 12px rgba(17, 17, 19, 0.05);
 }
 
-.slide-thumbs .slide-thumb-btn:nth-child(3n + 2) {
-  background: #FFF2EA;
-  border-color: #FFB992;
+.slide-thumbs .slide-thumb-btn .slide-thumb-text,
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-text {
+  color: #111111 !important;
+}
+
+.slide-thumbs .slide-thumb-btn .slide-thumb-price,
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-price {
+  color: var(--brand-red) !important;
+}
+
+.slide-thumbs .slide-thumb-btn .slide-thumb-img,
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-img {
+  background: #F7F7F9 !important;
 }
 
 .slide-thumbs .slide-thumb-btn.is-active {
-  box-shadow: 0 0 0 3px rgba(242, 92, 25, 0.28);
-  border-color: #F25C19;
+  background: #FFFFFF !important;
+  border-color: var(--brand-orange) !important;
+  box-shadow: 0 0 0 3px rgba(242, 92, 25, 0.2), 0 6px 16px rgba(17, 17, 19, 0.08) !important;
 }
 
 /* Stronger Red/White Alternating Product Cards on White Rows */
@@ -3863,10 +3872,7 @@ body {
 }
 
 /* Fix white text on red thumbnail pill */
-.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-text,
-.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-price {
-  color: #FFFFFF !important;
-}
+/* Keep slide-thumb text dark on white thumbnail pills (overridden above) */
 
 /* ==========================================================================
    SLIM DOCKED CART SIDEBAR (NOT FLOATING, FULL-HEIGHT, NO LEFT BLUR/DIM)
