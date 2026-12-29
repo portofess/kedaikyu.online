@@ -174,6 +174,7 @@ function renderShell() {
         </nav>
 
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button type="button" id="globalSaveBtn" class="btn btn-save btn-sm" title="Simpan semua perubahan">💾 Simpan</button>
           <a href="index.html" target="_blank" class="btn btn-outline btn-sm">Toko ↗</a>
           <button type="button" id="logoutBtn" class="btn btn-danger btn-sm">Keluar</button>
         </div>
@@ -182,6 +183,72 @@ function renderShell() {
       <div id="adminBody"></div>
     </div>
   `;
+
+  document.getElementById('globalSaveBtn').addEventListener('click', async () => {
+    const saveBtn = document.getElementById('globalSaveBtn');
+    // 1. If a visual inspector sidebar is open, trigger its save action directly
+    if (state.activeTab === 'visual' && state.inspector) {
+      const btnTrigger = document.getElementById('insLogoSaveBtn') || document.getElementById('insHeroSaveBtn');
+      if (btnTrigger) {
+        btnTrigger.click();
+        return;
+      }
+      const activeForm =
+        document.getElementById('insProdForm') ||
+        document.getElementById('insCatForm') ||
+        document.getElementById('insTestiForm') ||
+        document.getElementById('insTextForm') ||
+        document.getElementById('insContactForm');
+      if (activeForm) {
+        activeForm.requestSubmit();
+        return;
+      }
+    }
+
+    // 2. If on Pembayaran tab and a bank form with account number or QRIS form is open, submit it
+    if (state.activeTab === 'payments') {
+      const qrisForm = document.getElementById('qrisForm');
+      const bankAccNum = document.getElementById('bankAccNum');
+      if (bankAccNum && bankAccNum.value.trim()) {
+        document.getElementById('bankForm')?.requestSubmit();
+        return;
+      }
+      if (qrisForm) {
+        qrisForm.requestSubmit();
+        return;
+      }
+    }
+
+    // 3. If on Akun tab and current password is entered, submit credential change
+    if (state.activeTab === 'settings') {
+      const curPass = document.getElementById('credCurPass');
+      if (curPass && curPass.value) {
+        document.getElementById('adminCredsForm')?.requestSubmit();
+        return;
+      }
+    }
+
+    // 4. Otherwise persist current store settings snapshot & confirm
+    const prevText = saveBtn.textContent;
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Menyimpan...';
+    try {
+      const { id, updated_at, ...settingsPatch } = state.data.settings || {};
+      await saveStoreSettings(settingsPatch);
+      saveBtn.textContent = '✓ Tersimpan';
+      showToast('Semua perubahan berhasil disimpan!', 'success');
+      setTimeout(() => {
+        if (document.getElementById('globalSaveBtn')) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = prevText;
+        }
+      }, 1500);
+    } catch (err) {
+      showToast('Gagal menyimpan: ' + (err.message || 'Coba lagi'), 'error');
+      saveBtn.disabled = false;
+      saveBtn.textContent = prevText;
+    }
+  });
 
   document.getElementById('logoutBtn').addEventListener('click', async () => {
     await signOutAdmin();

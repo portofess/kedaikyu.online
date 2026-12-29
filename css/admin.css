@@ -259,6 +259,21 @@ body {
   color: #FFFFFF;
 }
 
+.btn-save {
+  background: var(--success);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
+}
+
+.btn-save:hover {
+  background: #15803D;
+}
+
+.btn-save:disabled {
+  opacity: 0.78;
+  cursor: wait;
+}
+
 .btn-sm {
   padding: 7px 12px;
   font-size: 12px;
