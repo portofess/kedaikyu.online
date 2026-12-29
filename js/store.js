@@ -18,6 +18,7 @@ const PAGE = document.body.dataset.page || 'home';
 const NAV_ITEMS = [
   { page: 'home', label: 'Beranda', href: 'index.html' },
   { page: 'menu', label: 'Produk', href: 'menu.html' },
+  { page: 'bestsellers', label: 'Terlaris', href: 'terlaris.html' },
   { page: 'how-to', label: 'Cara Pesan', href: 'cara-pesan.html' },
   { page: 'contact', label: 'Kontak', href: 'kontak.html' },
 ];
@@ -168,7 +169,7 @@ function renderShellChrome() {
           <nav class="desktop-nav" aria-label="Navigasi utama">
             ${NAV_ITEMS.map(
               (item) =>
-                `<a href="${item.href}" class="${PAGE === item.page || (item.page === 'menu' && (PAGE === 'categories' || PAGE === 'bestsellers')) ? 'is-active' : ''}">${item.label}</a>`
+                `<a href="${item.href}" class="${PAGE === item.page || (item.page === 'menu' && PAGE === 'categories') ? 'is-active' : ''}">${item.label}</a>`
             ).join('')}
           </nav>
 
@@ -205,7 +206,7 @@ function renderShellChrome() {
         <nav class="mobile-nav-pills" aria-label="Menu halaman mobile">
           ${NAV_ITEMS.map(
             (item) =>
-              `<a href="${item.href}" class="mobile-nav-pill ${PAGE === item.page || (item.page === 'menu' && (PAGE === 'categories' || PAGE === 'bestsellers')) ? 'is-active' : ''}">${item.label}</a>`
+              `<a href="${item.href}" class="mobile-nav-pill ${PAGE === item.page || (item.page === 'menu' && PAGE === 'categories') ? 'is-active' : ''}">${item.label}</a>`
           ).join('')}
         </nav>
       </header>

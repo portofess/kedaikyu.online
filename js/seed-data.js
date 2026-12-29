@@ -52,7 +52,7 @@ export const SEED_DATA = {
       "name": "Paket Hemat & Frozen",
       "slug": "paket-frozen",
       "icon": "box",
-      "image": "assets/images/tahu-bumbu-frozen.svg",
+      "image": "assets/images/tahu-bumbu-frozen.jpg",
       "sort_order": 3,
       "is_active": true
     },
@@ -150,7 +150,7 @@ export const SEED_DATA = {
       "short_desc": "Bumbu balado merah menggoda dengan cabai segar dan sedikit manis.",
       "description": "Tahu goreng disiram bumbu balado khas Padang dari cabai merah, bawang merah, tomat, dan jeruk nipis.\n\nIsi 10 potong tahu. Nikmat dengan nasi hangat.",
       "images_json": [
-        "assets/images/tahu-bumbu-balado.svg"
+        "assets/images/tahu-bumbu-balado.jpg"
       ],
       "is_bestseller": false,
       "is_new": true,
@@ -176,7 +176,7 @@ export const SEED_DATA = {
       "short_desc": "Bumbu kuning kunyit gurih, tidak pedas, ramah untuk anak-anak.",
       "description": "Bumbu kuning khas dengan kunyit, kemiri, serai, dan daun jeruk. Rasa gurih lembut, cocok untuk keluarga dan anak-anak.\n\nIsi 10 potong tahu + bumbu kuning terpisah.",
       "images_json": [
-        "assets/images/tahu-bumbu-kuning.svg"
+        "assets/images/tahu-bumbu-kuning.jpg"
       ],
       "is_bestseller": false,
       "is_new": false,
@@ -202,7 +202,7 @@ export const SEED_DATA = {
       "short_desc": "Tahu crispy ditabur bubuk keju gurih, camilan favorit anak muda.",
       "description": "Tahu crispy garing ditaburi bumbu keju gurih. Dapat dipilih rasa original atau pedas manis.\n\nIsi 10 potong. Paling enak dimakan selagi hangat.",
       "images_json": [
-        "assets/images/tahu-bumbu-keju.svg"
+        "assets/images/tahu-bumbu-keju.jpg"
       ],
       "is_bestseller": false,
       "is_new": true,
@@ -229,7 +229,7 @@ export const SEED_DATA = {
       "short_desc": "Paket hemat 30 potong + bumbu, pas untuk keluarga dan arisan kecil.",
       "description": "Paket hemat keluarga isi 30 potong tahu bumbu dengan 3 pouch bumbu.\n\n• Tersedia varian original, pedas, atau campur\n• Dikemas rapat dan aman untuk pengiriman\n• Lebih hemat dibanding beli satuan",
       "images_json": [
-        "assets/images/paket-keluarga.svg"
+        "assets/images/paket-keluarga.jpg"
       ],
       "is_bestseller": true,
       "is_new": false,
@@ -256,7 +256,7 @@ export const SEED_DATA = {
       "short_desc": "Stok di freezer! Goreng/air-fryer 5 menit lalu siram bumbu.",
       "description": "Tahu bumbu frozen dikemas vakum kedap udara.\n\nIsi: 20 potong tahu + 2 pouch bumbu.\nCara saji: goreng/air-fryer 4–5 menit, tiriskan, tuang bumbu.\nAwet: hingga 1 bulan di freezer.",
       "images_json": [
-        "assets/images/tahu-bumbu-frozen.svg"
+        "assets/images/tahu-bumbu-frozen.jpg"
       ],
       "is_bestseller": true,
       "is_new": true,
@@ -283,7 +283,7 @@ export const SEED_DATA = {
       "short_desc": "Stok besar untuk usaha kecil atau keluarga besar, vakum higienis.",
       "description": "Paket besar 40 potong tahu bumbu frozen dengan 4 pouch bumbu.\n\nCocok untuk reseller kecil, katering, atau stok keluarga besar.",
       "images_json": [
-        "assets/images/frozen-mix-40.svg"
+        "assets/images/frozen-mix-40.jpg"
       ],
       "is_bestseller": false,
       "is_new": true,

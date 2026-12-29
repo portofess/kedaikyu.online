@@ -11,7 +11,7 @@
 import { KEDAIQ_CONFIG, isSupabaseConfigured } from './config.js';
 import { SEED_DATA } from './seed-data.js';
 
-const LOCAL_DB_KEY = 'kedaiq_local_db_v3';
+const LOCAL_DB_KEY = 'kedaiq_local_db_v4';
 const LOCAL_ADMIN_CRED_KEY = 'kedaiq_local_admin_cred_v1';
 const LOCAL_ADMIN_SESSION_KEY = 'kedaiq_local_admin_session_v2';
 const LOCAL_CUSTOMERS_KEY = 'kedaiq_local_customers_v1';

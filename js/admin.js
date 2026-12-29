@@ -259,6 +259,7 @@ function renderVisualEditor(host) {
           <nav class="desktop-nav" style="opacity:0.88;">
             <a href="javascript:void(0)" class="is-active">Beranda</a>
             <a href="javascript:void(0)">Produk</a>
+            <a href="javascript:void(0)">Terlaris</a>
             <a href="javascript:void(0)">Cara Pesan</a>
             <a href="javascript:void(0)">Kontak</a>
           </nav>
@@ -369,7 +370,7 @@ function renderVisualEditor(host) {
               <p class="section-sub">Klik produk untuk edit/upload foto/hapus • web otomatis memanjang saat menu bertambah</p>
             </div>
           </div>
-          <div class="product-grid">
+          <div class="product-grid product-grid-white">
             ${products
               .map((p) => {
                 const img = safeUrl((p.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg');

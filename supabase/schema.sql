@@ -455,7 +455,7 @@ INSERT INTO public.store_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.categories (name, slug, icon, image, sort_order) VALUES
   ('Tahu Bumbu Siap Saji', 'tahu-bumbu-siap-saji', 'flame', 'assets/images/tahu-bumbu-original.jpg', 1),
   ('Varian Pedas', 'varian-pedas', 'chili', 'assets/images/tahu-bumbu-pedas.jpg', 2),
-  ('Paket Hemat & Frozen', 'paket-frozen', 'box', 'assets/images/tahu-bumbu-frozen.svg', 3),
+  ('Paket Hemat & Frozen', 'paket-frozen', 'box', 'assets/images/tahu-bumbu-frozen.jpg', 3),
   ('Bumbu & Sambal', 'bumbu-sambal', 'jar', 'assets/images/sambal-bumbu-botol.svg', 4),
   ('Lauk Pendamping', 'lauk-pendamping', 'utensils', 'assets/images/tempe-bumbu-pedas.svg', 5)
 ON CONFLICT (slug) DO NOTHING;
@@ -477,26 +477,26 @@ Detail:
 • Tanpa pengawet buatan, dibuat fresh sesuai pesanan', '["assets/images/tahu-bumbu-pedas.jpg","assets/images/hero-tahu-bumbu.jpg"]'::JSONB, true, false, 2),
   ('varian-pedas', 'Tahu Bumbu Balado Kedai-Q (Isi 10 Pcs)', 'tahu-bumbu-balado', 28000, 33000, '["Balado Sedang","Balado Pedas"]'::JSONB, 350, 60, 4.8, 190, 'Bumbu balado merah menggoda dengan cabai segar dan sedikit manis.', 'Tahu goreng disiram bumbu balado khas Padang dari cabai merah, bawang merah, tomat, dan jeruk nipis.
 
-Isi 10 potong tahu. Nikmat dengan nasi hangat.', '["assets/images/tahu-bumbu-balado.svg"]'::JSONB, false, true, 3),
+Isi 10 potong tahu. Nikmat dengan nasi hangat.', '["assets/images/tahu-bumbu-balado.jpg"]'::JSONB, false, true, 3),
   ('tahu-bumbu-siap-saji', 'Tahu Bumbu Kuning Kedai-Q (Isi 10 Pcs)', 'tahu-bumbu-kuning', 26000, 30000, '["Original","Extra Kuah"]'::JSONB, 350, 55, 4.8, 150, 'Bumbu kuning kunyit gurih, tidak pedas, ramah untuk anak-anak.', 'Bumbu kuning khas dengan kunyit, kemiri, serai, dan daun jeruk. Rasa gurih lembut, cocok untuk keluarga dan anak-anak.
 
-Isi 10 potong tahu + bumbu kuning terpisah.', '["assets/images/tahu-bumbu-kuning.svg"]'::JSONB, false, false, 4),
+Isi 10 potong tahu + bumbu kuning terpisah.', '["assets/images/tahu-bumbu-kuning.jpg"]'::JSONB, false, false, 4),
   ('tahu-bumbu-siap-saji', 'Tahu Crispy Bumbu Keju (Isi 10 Pcs)', 'tahu-crispy-bumbu-keju', 30000, 35000, '["Keju Original","Keju Pedas Manis"]'::JSONB, 300, 45, 4.9, 120, 'Tahu crispy ditabur bubuk keju gurih, camilan favorit anak muda.', 'Tahu crispy garing ditaburi bumbu keju gurih. Dapat dipilih rasa original atau pedas manis.
 
-Isi 10 potong. Paling enak dimakan selagi hangat.', '["assets/images/tahu-bumbu-keju.svg"]'::JSONB, false, true, 5),
+Isi 10 potong. Paling enak dimakan selagi hangat.', '["assets/images/tahu-bumbu-keju.jpg"]'::JSONB, false, true, 5),
   ('paket-frozen', 'Paket Hemat Keluarga Tahu Bumbu (Isi 30 Pcs)', 'paket-hemat-keluarga-30', 69000, 80000, '["Original","Pedas","Campur"]'::JSONB, 1000, 40, 4.9, 210, 'Paket hemat 30 potong + bumbu, pas untuk keluarga dan arisan kecil.', 'Paket hemat keluarga isi 30 potong tahu bumbu dengan 3 pouch bumbu.
 
 • Tersedia varian original, pedas, atau campur
 • Dikemas rapat dan aman untuk pengiriman
-• Lebih hemat dibanding beli satuan', '["assets/images/paket-keluarga.svg"]'::JSONB, true, false, 6),
+• Lebih hemat dibanding beli satuan', '["assets/images/paket-keluarga.jpg"]'::JSONB, true, false, 6),
   ('paket-frozen', 'Paket Tahu Bumbu Frozen Siap Masak (Isi 20 Pcs)', 'paket-tahu-bumbu-frozen-20', 45000, 52000, '["Bumbu Original","Bumbu Pedas","Mix Original + Pedas"]'::JSONB, 700, 50, 5, 180, 'Stok di freezer! Goreng/air-fryer 5 menit lalu siram bumbu.', 'Tahu bumbu frozen dikemas vakum kedap udara.
 
 Isi: 20 potong tahu + 2 pouch bumbu.
 Cara saji: goreng/air-fryer 4–5 menit, tiriskan, tuang bumbu.
-Awet: hingga 1 bulan di freezer.', '["assets/images/tahu-bumbu-frozen.svg"]'::JSONB, true, true, 7),
+Awet: hingga 1 bulan di freezer.', '["assets/images/tahu-bumbu-frozen.jpg"]'::JSONB, true, true, 7),
   ('paket-frozen', 'Paket Frozen Mix 40 Pcs (Original + Pedas)', 'paket-frozen-mix-40', 82000, 96000, '["Mix 20+20","Original Semua","Pedas Semua"]'::JSONB, 1400, 30, 4.9, 95, 'Stok besar untuk usaha kecil atau keluarga besar, vakum higienis.', 'Paket besar 40 potong tahu bumbu frozen dengan 4 pouch bumbu.
 
-Cocok untuk reseller kecil, katering, atau stok keluarga besar.', '["assets/images/frozen-mix-40.svg"]'::JSONB, false, true, 8),
+Cocok untuk reseller kecil, katering, atau stok keluarga besar.', '["assets/images/frozen-mix-40.jpg"]'::JSONB, false, true, 8),
   ('bumbu-sambal', 'Bumbu & Sambal Tahu Spesial Kedai-Q (Jar 200gr)', 'bumbu-sambal-tahu-spesial-200gr', 22000, 26000, '["Original Gurih","Pedas Rawit"]'::JSONB, 250, 90, 4.8, 140, 'Bumbu & sambal khas Kedai-Q dalam jar rapat, serbaguna.', 'Gurih, harum rempah, serbaguna untuk tahu, tempe, bakwan, dan cocolan lauk.
 
 Berat bersih 200 gram. Simpan di kulkas setelah dibuka (tahan hingga 3 minggu).', '["assets/images/sambal-bumbu-botol.svg"]'::JSONB, false, false, 9),
