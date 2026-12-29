@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   email TEXT NOT NULL DEFAULT 'petanikota76@gmail.com',
   address TEXT NOT NULL DEFAULT 'Indonesia • Pengiriman Instant, Same Day & Reguler',
   hours TEXT NOT NULL DEFAULT 'Setiap Hari, 08.00 – 21.00 WIB',
-  blibli_url TEXT NOT NULL DEFAULT 'https://s.blibli.com/GNtk/65i20czo',
+  blibli_url TEXT NOT NULL DEFAULT '',
   hero_eyebrow TEXT NOT NULL DEFAULT 'KULINER KHAS • TAHU BUMBU',
   hero_title TEXT NOT NULL DEFAULT 'Nikmati Tahu Bumbu Racikan Khas Kedai-Q',
   hero_subtitle TEXT NOT NULL DEFAULT 'Dibuat segar setiap hari dengan bumbu rempah pilihan. Pesan praktis, bayar lewat Transfer Bank atau QRIS, dan konfirmasi langsung ke WhatsApp.',
@@ -115,7 +115,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   is_bestseller BOOLEAN NOT NULL DEFAULT FALSE,
   is_new BOOLEAN NOT NULL DEFAULT FALSE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  blibli_product_url TEXT NOT NULL DEFAULT 'https://s.blibli.com/GNtk/65i20czo',
+  blibli_product_url TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -455,114 +455,68 @@ INSERT INTO public.store_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.categories (name, slug, icon, image, sort_order) VALUES
   ('Tahu Bumbu Siap Saji', 'tahu-bumbu-siap-saji', 'flame', 'assets/images/tahu-bumbu-original.jpg', 1),
   ('Varian Pedas', 'varian-pedas', 'chili', 'assets/images/tahu-bumbu-pedas.jpg', 2),
-  ('Paket Frozen', 'paket-frozen', 'box', 'assets/images/tahu-bumbu-frozen.svg', 3),
-  ('Bumbu & Sambal', 'bumbu-sambal', 'jar', 'assets/images/sambal-bumbu-botol.svg', 4)
+  ('Paket Hemat & Frozen', 'paket-frozen', 'box', 'assets/images/tahu-bumbu-frozen.svg', 3),
+  ('Bumbu & Sambal', 'bumbu-sambal', 'jar', 'assets/images/sambal-bumbu-botol.svg', 4),
+  ('Lauk Pendamping', 'lauk-pendamping', 'utensils', 'assets/images/tempe-bumbu-pedas.svg', 5)
 ON CONFLICT (slug) DO NOTHING;
 
-INSERT INTO public.products (
-  category_id, name, slug, price, original_price, variants_json, weight_gram,
-  stock, rating, sold_count, short_desc, description, images_json, is_bestseller, is_new, sort_order
-)
-SELECT
-  c.id,
-  p.name,
-  p.slug,
-  p.price,
-  p.original_price,
-  p.variants_json,
-  p.weight_gram,
-  p.stock,
-  p.rating,
-  p.sold_count,
-  p.short_desc,
-  p.description,
-  p.images_json,
-  p.is_bestseller,
-  p.is_new,
-  p.sort_order
-FROM (
-  VALUES
-    (
-      'tahu-bumbu-siap-saji',
-      'Tahu Bumbu Original Kedai-Q (Isi 10 Pcs)',
-      'tahu-bumbu-original-kedai-q',
-      25000,
-      30000,
-      '["Original Gurih", "Sedang", "Extra Bawang Goreng"]'::JSONB,
-      350,
-      80,
-      4.9,
-      320,
-      'Tahu goreng renyah di luar, lembut di dalam, disiram racikan bumbu khas Kedai-Q.',
-      E'Tahu Bumbu Original khas Kedai-Q dibuat setiap hari dari tahu pilihan berkualitas tanpa pengawet, dipadukan dengan racikan bumbu rempah gurih-manis yang meresap sempurna.\n\nKeunggulan Produk:\n• Isi 10 potong tahu bumbu siap santap + bumbu terpisah agar tetap renyah\n• Kemasan food-grade higienis & rapat\n• Cocok untuk camilan keluarga, lauk nasi hangat, maupun sajian acara\n\nCatatan: Foto, harga, varian, dan deskripsi dapat diperbarui kapan saja di Admin Panel agar 100% sama dengan katalog Blibli Kedai-Q.',
-      '["assets/images/tahu-bumbu-original.jpg", "assets/images/hero-tahu-bumbu.jpg"]'::JSONB,
-      TRUE,
-      TRUE,
-      1
-    ),
-    (
-      'varian-pedas',
-      'Tahu Bumbu Pedas Mantap Kedai-Q (Isi 10 Pcs)',
-      'tahu-bumbu-pedas-mantap',
-      27000,
-      32000,
-      '["Pedas Level 1", "Pedas Level 2", "Pedas Gila Level 3"]'::JSONB,
-      350,
-      65,
-      4.9,
-      245,
-      'Sensasi pedas cabai rawit segar berpadu bumbu gurih aromatik khas Kedai-Q.',
-      E'Bagi pencinta pedas, Tahu Bumbu Pedas Mantap Kedai-Q diracik menggunakan cabai rawit merah segar, bawang putih goreng renyah, dan rempah pilihan.\n\nDetail Produk:\n• Isi 10 potong tahu goreng hangat + saus bumbu pedas khas\n• Pilihan tingkat kepedasan Level 1 hingga Level 3\n• Tanpa pengawet buatan, dibuat fresh sesuai pesanan',
-      '["assets/images/tahu-bumbu-pedas.jpg", "assets/images/hero-tahu-bumbu.jpg"]'::JSONB,
-      TRUE,
-      FALSE,
-      2
-    ),
-    (
-      'paket-frozen',
-      'Paket Tahu Bumbu Frozen Siap Masak (Isi 20 Pcs)',
-      'paket-tahu-bumbu-frozen-20',
-      45000,
-      52000,
-      '["Bumbu Original", "Bumbu Pedas", "Mix Original + Pedas"]'::JSONB,
-      700,
-      50,
-      5.0,
-      180,
-      'Praktis stok di freezer! Tinggal goreng/air-fryer 5 menit lalu siram bumbu khas Kedai-Q.',
-      E'Paket hemat Tahu Bumbu Frozen Kedai-Q dikemas vakum kedap udara sehingga aman dikirim dan praktis disimpan sebagai stok lauk atau camilan di rumah.\n\nIsi Paket:\n• 20 potong tahu bumbu kemasan vakum higienis\n• 2 pouch bumbu rempah khas Kedai-Q\n• Cara penyajian: Goreng/air-fryer 4–5 menit, tiriskan, lalu tuang bumbu sesuai selera\n• Ketahanan: 3 hari suhu ruang (pengiriman), hingga 1 bulan di freezer',
-      '["assets/images/tahu-bumbu-frozen.svg"]'::JSONB,
-      TRUE,
-      TRUE,
-      3
-    ),
-    (
-      'bumbu-sambal',
-      'Bumbu & Sambal Tahu Spesial Kedai-Q (Jar 200gr)',
-      'bumbu-sambal-tahu-spesial-200gr',
-      22000,
-      26000,
-      '["Original Gurih", "Pedas Rawit"]'::JSONB,
-      250,
-      90,
-      4.8,
-      140,
-      'Racikan bumbu & sambal khas Kedai-Q dalam kemasan jar rapat, cocok untuk aneka gorengan.',
-      E'Bumbu & Sambal Tahu Spesial Kedai-Q dikemas dalam jar tersegel rapat. Gurih, harum rempah, dan serbaguna untuk tahu, tempe, bakwan, maupun cocolan lauk sehari-hari.\n\nBerat bersih: 200 gram\nPenyimpanan: Simpan di kulkas setelah dibuka untuk menjaga kesegaran hingga 3 minggu.',
-      '["assets/images/sambal-bumbu-botol.svg"]'::JSONB,
-      FALSE,
-      TRUE,
-      4
-    )
+INSERT INTO public.products (category_id, name, slug, price, original_price, variants_json, weight_gram, stock, rating, sold_count, short_desc, description, images_json, is_bestseller, is_new, blibli_product_url, sort_order)
+SELECT c.id, p.name, p.slug, p.price, p.original_price, p.variants_json, p.weight_gram, p.stock, p.rating, p.sold_count, p.short_desc, p.description, p.images_json, p.is_bestseller, p.is_new, '', p.sort_order
+FROM (VALUES
+  ('tahu-bumbu-siap-saji', 'Tahu Bumbu Original Kedai-Q (Isi 10 Pcs)', 'tahu-bumbu-original-kedai-q', 25000, 30000, '["Original Gurih","Sedang","Extra Bawang Goreng"]'::JSONB, 350, 80, 4.9, 320, 'Tahu goreng renyah di luar, lembut di dalam, disiram racikan bumbu khas Kedai-Q.', 'Tahu Bumbu Original khas Kedai-Q dibuat setiap hari dari tahu pilihan tanpa pengawet, dipadukan racikan bumbu rempah gurih-manis yang meresap sempurna.
+
+Keunggulan:
+• Isi 10 potong tahu siap santap + bumbu terpisah agar tetap renyah
+• Kemasan food-grade higienis & rapat
+• Cocok untuk camilan keluarga, lauk nasi hangat, maupun sajian acara', '["assets/images/tahu-bumbu-original.jpg","assets/images/hero-tahu-bumbu.jpg"]'::JSONB, true, true, 1),
+  ('varian-pedas', 'Tahu Bumbu Pedas Mantap Kedai-Q (Isi 10 Pcs)', 'tahu-bumbu-pedas-mantap', 27000, 32000, '["Pedas Level 1","Pedas Level 2","Pedas Gila Level 3"]'::JSONB, 350, 65, 4.9, 245, 'Sensasi pedas cabai rawit segar berpadu bumbu gurih aromatik.', 'Untuk pencinta pedas! Diracik dari cabai rawit merah segar, bawang putih goreng renyah, dan rempah pilihan.
+
+Detail:
+• Isi 10 potong tahu goreng hangat + saus bumbu pedas
+• Pilihan kepedasan Level 1 hingga Level 3
+• Tanpa pengawet buatan, dibuat fresh sesuai pesanan', '["assets/images/tahu-bumbu-pedas.jpg","assets/images/hero-tahu-bumbu.jpg"]'::JSONB, true, false, 2),
+  ('varian-pedas', 'Tahu Bumbu Balado Kedai-Q (Isi 10 Pcs)', 'tahu-bumbu-balado', 28000, 33000, '["Balado Sedang","Balado Pedas"]'::JSONB, 350, 60, 4.8, 190, 'Bumbu balado merah menggoda dengan cabai segar dan sedikit manis.', 'Tahu goreng disiram bumbu balado khas Padang dari cabai merah, bawang merah, tomat, dan jeruk nipis.
+
+Isi 10 potong tahu. Nikmat dengan nasi hangat.', '["assets/images/tahu-bumbu-balado.svg"]'::JSONB, false, true, 3),
+  ('tahu-bumbu-siap-saji', 'Tahu Bumbu Kuning Kedai-Q (Isi 10 Pcs)', 'tahu-bumbu-kuning', 26000, 30000, '["Original","Extra Kuah"]'::JSONB, 350, 55, 4.8, 150, 'Bumbu kuning kunyit gurih, tidak pedas, ramah untuk anak-anak.', 'Bumbu kuning khas dengan kunyit, kemiri, serai, dan daun jeruk. Rasa gurih lembut, cocok untuk keluarga dan anak-anak.
+
+Isi 10 potong tahu + bumbu kuning terpisah.', '["assets/images/tahu-bumbu-kuning.svg"]'::JSONB, false, false, 4),
+  ('tahu-bumbu-siap-saji', 'Tahu Crispy Bumbu Keju (Isi 10 Pcs)', 'tahu-crispy-bumbu-keju', 30000, 35000, '["Keju Original","Keju Pedas Manis"]'::JSONB, 300, 45, 4.9, 120, 'Tahu crispy ditabur bubuk keju gurih, camilan favorit anak muda.', 'Tahu crispy garing ditaburi bumbu keju gurih. Dapat dipilih rasa original atau pedas manis.
+
+Isi 10 potong. Paling enak dimakan selagi hangat.', '["assets/images/tahu-bumbu-keju.svg"]'::JSONB, false, true, 5),
+  ('paket-frozen', 'Paket Hemat Keluarga Tahu Bumbu (Isi 30 Pcs)', 'paket-hemat-keluarga-30', 69000, 80000, '["Original","Pedas","Campur"]'::JSONB, 1000, 40, 4.9, 210, 'Paket hemat 30 potong + bumbu, pas untuk keluarga dan arisan kecil.', 'Paket hemat keluarga isi 30 potong tahu bumbu dengan 3 pouch bumbu.
+
+• Tersedia varian original, pedas, atau campur
+• Dikemas rapat dan aman untuk pengiriman
+• Lebih hemat dibanding beli satuan', '["assets/images/paket-keluarga.svg"]'::JSONB, true, false, 6),
+  ('paket-frozen', 'Paket Tahu Bumbu Frozen Siap Masak (Isi 20 Pcs)', 'paket-tahu-bumbu-frozen-20', 45000, 52000, '["Bumbu Original","Bumbu Pedas","Mix Original + Pedas"]'::JSONB, 700, 50, 5, 180, 'Stok di freezer! Goreng/air-fryer 5 menit lalu siram bumbu.', 'Tahu bumbu frozen dikemas vakum kedap udara.
+
+Isi: 20 potong tahu + 2 pouch bumbu.
+Cara saji: goreng/air-fryer 4–5 menit, tiriskan, tuang bumbu.
+Awet: hingga 1 bulan di freezer.', '["assets/images/tahu-bumbu-frozen.svg"]'::JSONB, true, true, 7),
+  ('paket-frozen', 'Paket Frozen Mix 40 Pcs (Original + Pedas)', 'paket-frozen-mix-40', 82000, 96000, '["Mix 20+20","Original Semua","Pedas Semua"]'::JSONB, 1400, 30, 4.9, 95, 'Stok besar untuk usaha kecil atau keluarga besar, vakum higienis.', 'Paket besar 40 potong tahu bumbu frozen dengan 4 pouch bumbu.
+
+Cocok untuk reseller kecil, katering, atau stok keluarga besar.', '["assets/images/frozen-mix-40.svg"]'::JSONB, false, true, 8),
+  ('bumbu-sambal', 'Bumbu & Sambal Tahu Spesial Kedai-Q (Jar 200gr)', 'bumbu-sambal-tahu-spesial-200gr', 22000, 26000, '["Original Gurih","Pedas Rawit"]'::JSONB, 250, 90, 4.8, 140, 'Bumbu & sambal khas Kedai-Q dalam jar rapat, serbaguna.', 'Gurih, harum rempah, serbaguna untuk tahu, tempe, bakwan, dan cocolan lauk.
+
+Berat bersih 200 gram. Simpan di kulkas setelah dibuka (tahan hingga 3 minggu).', '["assets/images/sambal-bumbu-botol.svg"]'::JSONB, false, false, 9),
+  ('bumbu-sambal', 'Sambal Bawang Kedai-Q (Jar 100gr)', 'sambal-bawang-kedai-q-100gr', 18000, 22000, '["Pedas Sedang","Pedas Banget"]'::JSONB, 150, 70, 4.9, 175, 'Sambal bawang segar dengan aroma bawang goreng yang kuat.', 'Sambal bawang dari cabai rawit, bawang merah, dan bawang putih. Pedas segar, cocok untuk lauk apa saja.
+
+Berat bersih 100 gram.', '["assets/images/sambal-bawang.svg"]'::JSONB, false, true, 10),
+  ('bumbu-sambal', 'Bumbu Tabur Instan Kedai-Q (Isi 3 Sachet)', 'bumbu-tabur-instan-3-sachet', 15000, 18000, '["Original","Pedas","Balado"]'::JSONB, 90, 120, 4.7, 88, 'Bumbu tabur praktis untuk gorengan, kentang, dan camilan.', 'Bumbu tabur instan untuk gorengan, kentang goreng, dan camilan lainnya.
+
+Isi 3 sachet @30gr.', '["assets/images/bumbu-tabur.svg"]'::JSONB, false, false, 11),
+  ('lauk-pendamping', 'Tempe Bumbu Pedas Kedai-Q (Isi 8 Pcs)', 'tempe-bumbu-pedas', 24000, 28000, '["Pedas Sedang","Pedas Gurih"]'::JSONB, 300, 50, 4.8, 110, 'Pendamping tahu bumbu: tempe goreng dengan bumbu pedas gurih.', 'Tempe goreng kering renyah disiram bumbu pedas gurih khas Kedai-Q.
+
+Isi 8 potong. Nikmat untuk teman nasi.', '["assets/images/tempe-bumbu-pedas.svg"]'::JSONB, false, false, 12)
 ) AS p(cat_slug, name, slug, price, original_price, variants_json, weight_gram, stock, rating, sold_count, short_desc, description, images_json, is_bestseller, is_new, sort_order)
 JOIN public.categories c ON c.slug = p.cat_slug
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO public.testimonials (customer_name, rating, comment, source)
-SELECT * FROM (
-  VALUES
-    ('Rina Kusuma', 5, 'Tahu bumbunya gurih banget dan bumbunya meresap! Pengemasan rapi banget, sampai rumah masih fresh.', 'Blibli'),
-    ('Budi Santoso', 5, 'Varian pedas mantapnya nagih, cocok banget buat cemilan sore sama keluarga. Admin WA juga super ramah & cepat.', 'WhatsApp'),
-    ('Siti Rahmawati', 5, 'Pesan paket frozen buat stok di rumah, praktis tinggal air-fryer terus siram bumbunya. Anak-anak suka semua!', 'Blibli')
+SELECT * FROM (VALUES
+  ('Rina Kusuma', 5, 'Tahu bumbunya gurih banget dan bumbunya meresap! Kemasan rapi, sampai rumah masih fresh.', 'Pelanggan'),
+  ('Budi Santoso', 5, 'Varian pedas mantapnya nagih, cocok buat cemilan sore sama keluarga. Admin WA ramah dan cepat.', 'WhatsApp'),
+  ('Siti Rahmawati', 5, 'Pesan paket frozen buat stok di rumah, praktis tinggal air-fryer lalu siram bumbunya. Anak-anak suka semua!', 'Pelanggan')
 ) AS t(customer_name, rating, comment, source)
 WHERE NOT EXISTS (SELECT 1 FROM public.testimonials LIMIT 1);

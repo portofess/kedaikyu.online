@@ -17,7 +17,7 @@ export const KEDAIQ_CONFIG = {
   STORAGE_BUCKET: 'kedaikyu-media',
   DEFAULT_WHATSAPP: '0819 3028 4485',
   DEFAULT_EMAIL: 'petanikota76@gmail.com',
-  BLIBLI_URL: 'https://s.blibli.com/GNtk/65i20czo',
+  BLIBLI_URL: '',
 };
 
 export function isSupabaseConfigured() {

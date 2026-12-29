@@ -61,4 +61,3 @@ Didesain dengan konsep warna **Merah & Oranye 🍊** yang diselaraskan dengan si
 - **Domain:** `kedaikyu.online`
 - **WhatsApp:** `0819 3028 4485`
 - **Email:** `petanikota76@gmail.com`
-- **Toko Blibli:** https://s.blibli.com/GNtk/65i20czo

@@ -200,10 +200,12 @@ function applyStoreSettings() {
     emailEl.textContent = s.email;
   }
 
-  const blibli = safeUrl(s.blibli_url, 'https://s.blibli.com/GNtk/65i20czo');
-  ['blibliCatalogLink', 'promoBlibliLink', 'footerBlibliLink'].forEach((id) => {
+  const extStore = safeUrl(s.blibli_url, '');
+  ['blibliCatalogLink', 'promoBlibliLink', 'footerBlibliLink', 'footerBlibliItem'].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.href = blibli;
+    if (!el) return;
+    if (el.tagName === 'A' && extStore) el.href = extStore;
+    el.hidden = !extStore;
   });
 
   const badge = document.getElementById('dbModeBadge');

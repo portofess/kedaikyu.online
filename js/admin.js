@@ -564,7 +564,7 @@ function renderProductsTab(container) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
           <h2 class="panel-title">${editing ? 'Edit Produk' : 'Tambah Produk Baru'}</h2>
-          <p class="panel-sub" style="margin:0;">Upload foto asli dari Blibli tanpa crop — seluruh gambar tampil penuh tanpa terpotong beserta deskripsi lengkap.</p>
+          <p class="panel-sub" style="margin:0;">Upload foto produk tanpa crop — seluruh gambar tampil penuh tanpa terpotong beserta deskripsi lengkap.</p>
         </div>
         ${editing ? `<button type="button" class="btn btn-outline btn-sm" id="cancelProdEditBtn">+ Buat Produk Baru</button>` : ''}
       </div>
@@ -606,10 +606,10 @@ function renderProductsTab(container) {
           </div>
         </div>
         <div class="form-group full">
-          <label class="form-label">Foto Produk (Zero-Crop — Upload File Asli atau Tempel URL Gambar Blibli)</label>
+          <label class="form-label">Foto Produk (Zero-Crop — Upload File atau Tempel URL Gambar)</label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input class="form-input" style="flex:1;min-width:220px;" id="pImageFile" type="file" accept="image/*" multiple>
-            <input class="form-input" style="flex:1;min-width:220px;" id="pImageUrlInput" type="url" placeholder="Atau tempel URL gambar Blibli lalu klik + Tambah URL">
+            <input class="form-input" style="flex:1;min-width:220px;" id="pImageUrlInput" type="url" placeholder="Atau tempel URL gambar lalu klik + Tambah URL">
             <button type="button" class="btn btn-outline" id="addImgUrlBtn">+ Tambah URL</button>
           </div>
           <div class="prod-img-strip" id="prodImgStrip"></div>
@@ -619,8 +619,8 @@ function renderProductsTab(container) {
           <input class="form-input" id="pShortDesc" value="${escapeHtml(editing?.short_desc || '')}" placeholder="Tahu bumbu gurih khas Kedai-Q siap santap...">
         </div>
         <div class="form-group full">
-          <label class="form-label" for="pDesc">Deskripsi Lengkap Produk (Bisa copy-paste utuh dari Blibli)</label>
-          <textarea class="form-textarea" id="pDesc" style="min-height:150px;" placeholder="Tempel deskripsi lengkap produk dari Blibli di sini...">${escapeHtml(editing?.description || '')}</textarea>
+          <label class="form-label" for="pDesc">Deskripsi Lengkap Produk</label>
+          <textarea class="form-textarea" id="pDesc" style="min-height:150px;" placeholder="Tulis deskripsi lengkap produk di sini...">${escapeHtml(editing?.description || '')}</textarea>
         </div>
         <div class="form-group full" style="display:flex;gap:18px;flex-wrap:wrap;">
           <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;">
@@ -799,7 +799,7 @@ function renderCategoriesTab(container) {
     <div class="two-col">
       <div class="panel-card">
         <h2 class="panel-title">Tambah Kategori Menu</h2>
-        <p class="panel-sub">Kelompokkan produk agar sesuai etalase toko Blibli Kedai-Q.</p>
+        <p class="panel-sub">Kelompokkan produk agar katalog mudah dijelajahi pembeli.</p>
         <form id="catForm">
           <div class="form-group">
             <label class="form-label" for="cName">Nama Kategori *</label>
@@ -1071,7 +1071,7 @@ function renderSettingsTab(container) {
           <input class="form-input" id="sEmail" type="email" value="${escapeHtml(s.email)}">
         </div>
         <div class="form-group">
-          <label class="form-label" for="sBlibli">Link Toko Blibli</label>
+          <label class="form-label" for="sBlibli">Link Toko Marketplace (opsional)</label>
           <input class="form-input" id="sBlibli" value="${escapeHtml(s.blibli_url || '')}">
         </div>
         <div class="form-group">
