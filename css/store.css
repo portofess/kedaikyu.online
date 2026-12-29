@@ -3935,3 +3935,92 @@ body {
   font-size: 11px;
   margin-bottom: 4px;
 }
+
+/* ==========================================================================
+   SLIGHTLY BOLDER HERO TITLE + SLIDESHOW ARROW CLEARANCE +
+   CUSTOM GRADIENT BANNER SLIDES (BLACK / ORANGE / RED / WHITE)
+   ========================================================================== */
+.hero-title,
+.hero-title .hero-line-top,
+.hero-title .hero-line-bottom {
+  font-weight: 600 !important;
+}
+
+/* Give left/right arrows room so text never collides with buttons */
+.menu-slide {
+  position: relative;
+  padding: 32px 68px !important;
+}
+
+/* Custom uploaded full-ratio banner slide with left-to-right gradient overlay */
+.menu-slide.is-custom-banner {
+  display: flex;
+  align-items: center;
+  padding: 36px 68px !important;
+  min-height: 300px;
+  overflow: hidden;
+  background-color: #111113;
+}
+
+.menu-slide-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: right center;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.menu-slide-gradient {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.menu-slide.is-custom-banner .menu-slide-content {
+  position: relative;
+  z-index: 2;
+  max-width: 560px;
+}
+
+.menu-slide.is-custom-banner .menu-slide-badge {
+  background: rgba(255, 255, 255, 0.94);
+  color: #111111;
+  border-color: transparent;
+}
+
+.menu-slide.is-custom-banner .menu-slide-title,
+.menu-slide.is-custom-banner .menu-slide-title span,
+.menu-slide.is-custom-banner .menu-slide-desc {
+  color: inherit !important;
+}
+
+.menu-slide.is-custom-banner .menu-slide-title span {
+  opacity: 0.92;
+}
+
+.menu-slide.is-custom-banner .menu-slide-desc {
+  opacity: 0.9;
+}
+
+@media (max-width: 959px) {
+  .menu-slide,
+  .menu-slide.is-custom-banner {
+    padding: 20px 18px !important;
+    min-height: 210px;
+  }
+
+  .menu-slide.is-custom-banner .menu-slide-content {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu-slide,
+  .menu-slide.is-custom-banner {
+    padding: 18px 14px !important;
+  }
+}

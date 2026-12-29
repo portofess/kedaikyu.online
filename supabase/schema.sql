@@ -63,11 +63,13 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   qris_active BOOLEAN NOT NULL DEFAULT FALSE,
   admin_username TEXT NOT NULL DEFAULT 'admin',
   admin_auth_email TEXT NOT NULL DEFAULT 'admin@kedaikyu.online',
+  banner_slides_json JSONB NOT NULL DEFAULT '[]'::JSONB,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Safe column upgrades for existing databases
 ALTER TABLE public.admin_users ADD COLUMN IF NOT EXISTS username TEXT NOT NULL DEFAULT 'admin';
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS banner_slides_json JSONB NOT NULL DEFAULT '[]'::JSONB;
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS store_logo TEXT NOT NULL DEFAULT '';
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS admin_username TEXT NOT NULL DEFAULT 'admin';
 ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS admin_auth_email TEXT NOT NULL DEFAULT 'admin@kedaikyu.online';

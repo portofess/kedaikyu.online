@@ -25,7 +25,8 @@ export const SEED_DATA = {
     "qris_notes": "Scan QRIS di atas melalui m-Banking atau E-Wallet (GoPay, OVO, DANA, ShopeePay, LinkAja), lalu kirim bukti bayar ke WhatsApp.",
     "qris_active": false,
     "admin_username": "admin",
-    "admin_auth_email": "admin@kedaikyu.online"
+    "admin_auth_email": "admin@kedaikyu.online",
+    "banner_slides_json": []
   },
   "bank_accounts": [],
   "categories": [

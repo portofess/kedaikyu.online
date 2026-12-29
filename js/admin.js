@@ -42,6 +42,7 @@ const state = {
   inspector: null,
   draftImages: [],
   draftSingleImg: '',
+  draftBanner: null,
   // Bank editor state
   bankForm: {
     id: null,
@@ -53,6 +54,35 @@ const state = {
 };
 
 const root = document.getElementById('adminRoot');
+
+const BANNER_GRADIENT_PRESETS = [
+  { key: 'black', label: 'Hitam', hex: '#111113', rgb: '17, 17, 19', defaultFont: '#FFFFFF' },
+  { key: 'orange', label: 'Oranye', hex: '#F25C19', rgb: '242, 92, 25', defaultFont: '#FFFFFF' },
+  { key: 'red', label: 'Merah', hex: '#D71920', rgb: '215, 25, 32', defaultFont: '#FFFFFF' },
+  { key: 'white', label: 'Putih', hex: '#FFFFFF', rgb: '255, 255, 255', defaultFont: '#111111' },
+];
+
+const BANNER_FONT_PRESETS = [
+  { hex: '#FFFFFF', label: 'Putih' },
+  { hex: '#111111', label: 'Hitam' },
+  { hex: '#F25C19', label: 'Oranye' },
+  { hex: '#D71920', label: 'Merah' },
+];
+
+function getBannerGradientPreset(key = 'black') {
+  return BANNER_GRADIENT_PRESETS.find((g) => g.key === key) || BANNER_GRADIENT_PRESETS[0];
+}
+
+function buildBannerGradientCss(key = 'black') {
+  const g = getBannerGradientPreset(key);
+  return `linear-gradient(90deg, rgba(${g.rgb}, 0.97) 0%, rgba(${g.rgb}, 0.90) 40%, rgba(${g.rgb}, 0.52) 64%, rgba(${g.rgb}, 0.06) 100%)`;
+}
+
+function getBannerSlidesList() {
+  return Array.isArray(state.data?.settings?.banner_slides_json)
+    ? state.data.settings.banner_slides_json.filter(Boolean)
+    : [];
+}
 
 function splitTwoToneTitle(rawTitle) {
   const text = String(rawTitle || 'Nikmati Tahu Bumbu Racikan Khas Kedai-Q').trim();
@@ -194,6 +224,7 @@ function renderShell() {
         return;
       }
       const activeForm =
+        document.getElementById('insBannerForm') ||
         document.getElementById('insProdForm') ||
         document.getElementById('insCatForm') ||
         document.getElementById('insTestiForm') ||
@@ -219,11 +250,16 @@ function renderShell() {
       }
     }
 
-    // 3. If on Akun tab and current password is entered, submit credential change
+    // 3. If on Akun tab, submit password form if current password is filled, otherwise save store profile
     if (state.activeTab === 'settings') {
       const curPass = document.getElementById('credCurPass');
       if (curPass && curPass.value) {
         document.getElementById('adminCredsForm')?.requestSubmit();
+        return;
+      }
+      const profileForm = document.getElementById('storeProfileForm');
+      if (profileForm) {
+        profileForm.requestSubmit();
         return;
       }
     }
@@ -260,6 +296,8 @@ function renderShell() {
   document.querySelectorAll('[data-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.activeTab = btn.dataset.tab;
+      state.draftSingleImg = '';
+      state.draftBanner = null;
       if (state.activeTab !== 'visual') state.inspector = null;
       renderShell();
     });
@@ -504,12 +542,57 @@ function renderVisualEditor(host) {
       ${renderTestimonialsBand()}
     `;
   } else if (vp === 'menu') {
+    const customBanners = getBannerSlidesList();
     pageBodyHtml = `
       <section class="page-intro">
         <div class="container">
           <span class="page-intro-eyebrow">EDIT HALAMAN PRODUK</span>
           <h1>Kelola Banner, Kategori &amp; <span>Daftar Produk</span></h1>
-          <p>Klik kategori bulat atau kartu produk untuk edit/upload foto/hapus. Klik tombol <strong>+</strong> untuk menambah item baru — web otomatis memanjang.</p>
+          <p>Klik banner, kategori bulat, atau kartu produk untuk edit/upload foto/hapus. Klik tombol <strong>+</strong> untuk menambah item baru — web otomatis memanjang.</p>
+        </div>
+      </section>
+
+      <section class="section" style="padding:18px 0 8px;">
+        <div class="container">
+          <div class="panel-card" style="margin-bottom:0;">
+            <div class="section-header" style="margin-bottom:14px;">
+              <div>
+                <h2 class="section-title" style="font-size:18px;">Banner Slideshow Gradasi (${customBanners.length})</h2>
+                <p class="section-sub">${
+                  customBanners.length
+                    ? 'Banner custom aktif menggantikan slideshow produk default di halaman Produk.'
+                    : 'Saat ini masih kosong sehingga tampilan toko tetap memakai slideshow produk default. Klik + untuk mengaktifkan banner custom.'
+                }</p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" data-ve-add="banner">+ Tambah Banner</button>
+            </div>
+            <div class="ve-banner-list">
+              ${customBanners
+                .map((sl, idx) => {
+                  const grad = getBannerGradientPreset(sl.gradient_color || 'black');
+                  const bgImg = safeUrl(sl.image, '');
+                  const fontCol = sl.text_color || grad.defaultFont;
+                  return `
+                    <button type="button" class="ve-banner-preview ve-editable ${isSelected('banner', sl.id || idx) ? 'is-selected' : ''}" style="background-color:${grad.hex};" data-edit-banner="${escapeHtml(sl.id || String(idx))}">
+                      <span class="ve-tag">Edit / Hapus</span>
+                      ${bgImg ? `<img class="ve-banner-bg" src="${escapeHtml(bgImg)}" alt="${escapeHtml(sl.title || 'Banner')}">` : ''}
+                      <span class="ve-banner-grad" style="background:${buildBannerGradientCss(sl.gradient_color || 'black')};"></span>
+                      <span class="ve-banner-text" style="color:${escapeHtml(fontCol)};">
+                        ${sl.badge ? `<span class="ve-banner-badge">${escapeHtml(sl.badge)}</span>` : ''}
+                        <strong>${escapeHtml((sl.title || 'Tanpa Judul').replace(/\|/g, ' ').replace(/\n/g, ' '))}</strong>
+                        <small>${escapeHtml(grad.label)} • ${escapeHtml(sl.subtitle || 'Klik untuk ubah gambar, gradasi & teks')}</small>
+                      </span>
+                    </button>
+                  `;
+                })
+                .join('')}
+              <button type="button" class="ve-add-tile ve-add-tile-sm" data-ve-add="banner" style="min-height:112px;">
+                <span class="ve-add-plus" style="width:40px;height:40px;font-size:22px;">+</span>
+                <span>Tambah Banner Custom</span>
+                <span style="font-size:11.5px;font-weight:500;color:var(--ink-muted);text-align:center;">Upload gambar belakang + gradasi kiri ke kanan</span>
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -805,6 +888,93 @@ function renderInspectorContent() {
     </div>
   `;
 
+  if (ins.kind === 'banner') {
+    const db = state.draftBanner || {
+      id: null,
+      badge: 'PROMO SPESIAL',
+      title: 'Tahu Bumbu|Racikan Khas Kedai-Q',
+      subtitle: 'Pesan segar setiap hari dengan bumbu rempah pilihan.',
+      cta_text: 'Pesan Sekarang →',
+      cta_link: 'menu.html',
+      image: '',
+      gradient_color: 'black',
+      text_color: '#FFFFFF',
+    };
+    const grad = getBannerGradientPreset(db.gradient_color);
+    const bgImg = safeUrl(db.image, '');
+    const [pt1, pt2] = splitTwoToneTitle(db.title || 'Judul Banner');
+    return `
+      ${head(db.id ? 'Edit Banner Slideshow' : 'Tambah Banner Slideshow')}
+      <form id="insBannerForm" style="display:contents;">
+        <div class="ve-sidebar-body">
+          <div class="ve-banner-mini-stage" id="ibPreviewStage" style="background-color:${grad.hex};">
+            ${bgImg ? `<img class="ve-banner-bg" src="${escapeHtml(bgImg)}" alt="Preview Banner">` : ''}
+            <span class="ve-banner-grad" id="ibPreviewGrad" style="background:${buildBannerGradientCss(db.gradient_color)};"></span>
+            <div class="ve-banner-mini-content" id="ibPreviewText" style="color:${escapeHtml(db.text_color || grad.defaultFont)};">
+              ${db.badge ? `<span class="ve-banner-badge">${escapeHtml(db.badge)}</span>` : ''}
+              <strong id="ibPrevTitle">${escapeHtml(pt1)}${pt2 ? ` <span style="opacity:.9">${escapeHtml(pt2)}</span>` : ''}</strong>
+              <small id="ibPrevSub">${escapeHtml(db.subtitle || '')}</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="ibFile">Upload Gambar Latar Banner (Tanpa Crop)</label>
+            <input class="form-input" id="ibFile" type="file" accept="image/*">
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <input class="form-input" id="ibImageUrl" type="url" value="${escapeHtml(db.image && !db.image.startsWith('data:') ? db.image : '')}" placeholder="Atau URL gambar https://...">
+              ${db.image ? `<button type="button" class="btn btn-danger btn-sm" id="ibClearImgBtn">Hapus Foto</button>` : ''}
+            </div>
+            <p style="font-size:11.5px;color:var(--ink-muted);margin:5px 0 0;">Rasio ideal mendekati banner lebar (mis. 16:5 / 1200×380 px). Gambar tetap utuh di belakang gradasi.</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Warna Gradasi (Kiri → Kanan)</label>
+            <div class="ve-chip-grid">
+              ${BANNER_GRADIENT_PRESETS.map(
+                (g) => `
+                  <button type="button" class="ve-swatch-btn ${db.gradient_color === g.key ? 'is-active' : ''}" data-ib-grad="${g.key}">
+                    <span class="ve-swatch-dot" style="background:${g.hex};${g.key === 'white' ? 'border:1px solid #D4D4D8;' : ''}"></span>
+                    ${escapeHtml(g.label)}
+                  </button>
+                `
+              ).join('')}
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Warna Font Teks</label>
+            <div class="ve-chip-grid" style="margin-bottom:8px;">
+              ${BANNER_FONT_PRESETS.map(
+                (f) => `
+                  <button type="button" class="ve-swatch-btn ${(db.text_color || '').toLowerCase() === f.hex.toLowerCase() ? 'is-active' : ''}" data-ib-font="${f.hex}">
+                    <span class="ve-swatch-dot" style="background:${f.hex};${f.hex === '#FFFFFF' ? 'border:1px solid #D4D4D8;' : ''}"></span>
+                    ${escapeHtml(f.label)}
+                  </button>
+                `
+              ).join('')}
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input id="ibFontColor" type="color" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(db.text_color || '') ? db.text_color : grad.defaultFont)}" style="width:42px;height:36px;padding:2px;border-radius:8px;border:1px solid var(--border-input);background:#fff;cursor:pointer;">
+              <span style="font-size:12px;color:var(--ink-muted);">Atau pilih warna font custom</span>
+            </div>
+          </div>
+
+          <div class="form-group"><label class="form-label" for="ibBadge">Label Badge Kecil</label><input class="form-input" id="ibBadge" value="${escapeHtml(db.badge || '')}" placeholder="Contoh: PROMO SPESIAL"></div>
+          <div class="form-group"><label class="form-label" for="ibTitle">Judul Banner * (gunakan | untuk baris ke-2)</label><input class="form-input" id="ibTitle" required value="${escapeHtml(db.title || '')}" placeholder="Contoh: Tahu Bumbu|Racikan Khas Kedai-Q"></div>
+          <div class="form-group"><label class="form-label" for="ibSubtitle">Subjudul / Deskripsi</label><textarea class="form-textarea" id="ibSubtitle" style="min-height:78px;" placeholder="Deskripsi singkat promo...">${escapeHtml(db.subtitle || '')}</textarea></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="form-group"><label class="form-label" for="ibCtaText">Teks Tombol</label><input class="form-input" id="ibCtaText" value="${escapeHtml(db.cta_text || 'Pesan Sekarang →')}"></div>
+            <div class="form-group"><label class="form-label" for="ibCtaLink">Link Tombol</label><input class="form-input" id="ibCtaLink" value="${escapeHtml(db.cta_link || 'menu.html')}" placeholder="menu.html"></div>
+          </div>
+        </div>
+        <div class="ve-sidebar-foot">
+          <button type="submit" class="btn btn-primary" style="flex:1;">${db.id ? 'Simpan Banner' : '+ Tambah Banner'}</button>
+          ${db.id ? `<button type="button" class="btn btn-danger" id="insBannerDelBtn">Hapus</button>` : ''}
+        </div>
+      </form>
+    `;
+  }
+
   if (ins.kind === 'logo') {
     const cur = safeUrl(state.draftSingleImg || s.store_logo);
     return `
@@ -1002,6 +1172,27 @@ function openInspector(ins) {
   } else {
     state.draftImages = [];
   }
+  if (ins.kind === 'banner') {
+    const list = getBannerSlidesList();
+    const existing = ins.id !== null && ins.id !== undefined
+      ? list.find((sl, idx) => String(sl.id || idx) === String(ins.id))
+      : null;
+    state.draftBanner = existing
+      ? { ...existing, id: existing.id || String(ins.id) }
+      : {
+          id: null,
+          badge: 'PROMO SPESIAL',
+          title: 'Tahu Bumbu|Racikan Khas Kedai-Q',
+          subtitle: 'Pesan segar setiap hari dengan bumbu rempah pilihan.',
+          cta_text: 'Pesan Sekarang →',
+          cta_link: 'menu.html',
+          image: '',
+          gradient_color: 'black',
+          text_color: '#FFFFFF',
+        };
+  } else {
+    state.draftBanner = null;
+  }
   renderShell();
 }
 
@@ -1043,11 +1234,16 @@ function bindVisualEditorEvents() {
   document.querySelectorAll('[data-ve-add]').forEach((b) => {
     b.addEventListener('click', () => {
       const type = b.dataset.veAdd;
-      if (type === 'category') openInspector({ kind: 'category', id: null });
+      if (type === 'banner') openInspector({ kind: 'banner', id: null });
+      else if (type === 'category') openInspector({ kind: 'category', id: null });
       else if (type === 'testimonial') openInspector({ kind: 'testimonial', id: null });
       else if (type === 'product-best') openInspector({ kind: 'product', id: null, defaultBest: true });
       else openInspector({ kind: 'product', id: null });
     });
+  });
+
+  document.querySelectorAll('[data-edit-banner]').forEach((el) => {
+    el.addEventListener('click', () => openInspector({ kind: 'banner', id: el.dataset.editBanner }));
   });
 
   document.querySelectorAll('[data-edit-text]').forEach((el) => {
@@ -1079,6 +1275,114 @@ function bindVisualEditorEvents() {
   // Bind active inspector form events
   const ins = state.inspector;
   if (!ins) return;
+
+  if (ins.kind === 'banner' && state.draftBanner) {
+    const syncBannerDraft = () => {
+      state.draftBanner.badge = document.getElementById('ibBadge')?.value.trim() || '';
+      state.draftBanner.title = document.getElementById('ibTitle')?.value.trim() || '';
+      state.draftBanner.subtitle = document.getElementById('ibSubtitle')?.value.trim() || '';
+      state.draftBanner.cta_text = document.getElementById('ibCtaText')?.value.trim() || 'Pesan Sekarang →';
+      state.draftBanner.cta_link = document.getElementById('ibCtaLink')?.value.trim() || 'menu.html';
+      const typedUrl = document.getElementById('ibImageUrl')?.value.trim();
+      if (typedUrl) state.draftBanner.image = typedUrl;
+      state.draftBanner.text_color = document.getElementById('ibFontColor')?.value || state.draftBanner.text_color;
+    };
+
+    const updateMiniPreviewText = () => {
+      const prevTitle = document.getElementById('ibPrevTitle');
+      const prevSub = document.getElementById('ibPrevSub');
+      const prevText = document.getElementById('ibPreviewText');
+      if (prevTitle) {
+        const [t1, t2] = splitTwoToneTitle(document.getElementById('ibTitle')?.value || 'Judul Banner');
+        prevTitle.innerHTML = `${escapeHtml(t1)}${t2 ? ` <span style="opacity:.9">${escapeHtml(t2)}</span>` : ''}`;
+      }
+      if (prevSub) prevSub.textContent = document.getElementById('ibSubtitle')?.value || '';
+      if (prevText) prevText.style.color = document.getElementById('ibFontColor')?.value || '#FFFFFF';
+    };
+
+    document.getElementById('ibFile')?.addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      syncBannerDraft();
+      try {
+        state.draftBanner.image = await uploadImage(f, 'banners');
+        renderShell();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('ibImageUrl')?.addEventListener('change', (e) => {
+      syncBannerDraft();
+      state.draftBanner.image = e.target.value.trim();
+      renderShell();
+    });
+
+    document.getElementById('ibClearImgBtn')?.addEventListener('click', () => {
+      syncBannerDraft();
+      state.draftBanner.image = '';
+      renderShell();
+    });
+
+    document.querySelectorAll('[data-ib-grad]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncBannerDraft();
+        const key = btn.dataset.ibGrad;
+        const preset = getBannerGradientPreset(key);
+        state.draftBanner.gradient_color = key;
+        if (key === 'white' && ['#ffffff', '#fff'].includes((state.draftBanner.text_color || '').toLowerCase())) {
+          state.draftBanner.text_color = '#111111';
+        } else if (key !== 'white' && ['#111111', '#000000', '#111'].includes((state.draftBanner.text_color || '').toLowerCase())) {
+          state.draftBanner.text_color = preset.defaultFont;
+        }
+        renderShell();
+      });
+    });
+
+    document.querySelectorAll('[data-ib-font]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncBannerDraft();
+        state.draftBanner.text_color = btn.dataset.ibFont;
+        renderShell();
+      });
+    });
+
+    document.getElementById('ibFontColor')?.addEventListener('input', updateMiniPreviewText);
+    document.getElementById('ibTitle')?.addEventListener('input', updateMiniPreviewText);
+    document.getElementById('ibSubtitle')?.addEventListener('input', updateMiniPreviewText);
+
+    document.getElementById('insBannerForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      syncBannerDraft();
+      const list = [...getBannerSlidesList()];
+      const slideObj = {
+        ...state.draftBanner,
+        id: state.draftBanner.id || 'banner-' + Date.now(),
+      };
+      const existingIdx = list.findIndex((sl, idx) => String(sl.id || idx) === String(ins.id));
+      if (existingIdx >= 0 && ins.id !== null) list[existingIdx] = slideObj;
+      else list.push(slideObj);
+      try {
+        await saveStoreSettings({ banner_slides_json: list });
+        state.inspector = null;
+        state.draftBanner = null;
+        await loadAndRender();
+        showToast(existingIdx >= 0 && ins.id !== null ? 'Banner slideshow diperbarui!' : 'Banner slideshow ditambahkan!', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('insBannerDelBtn')?.addEventListener('click', async () => {
+      if (!confirm('Hapus banner slideshow ini?')) return;
+      const list = getBannerSlidesList().filter((sl, idx) => String(sl.id || idx) !== String(ins.id));
+      await saveStoreSettings({ banner_slides_json: list });
+      state.inspector = null;
+      state.draftBanner = null;
+      await loadAndRender();
+      showToast('Banner slideshow dihapus.', 'success');
+    });
+  }
 
   if (ins.kind === 'logo') {
     document.getElementById('insLogoFile')?.addEventListener('change', async (e) => {
@@ -1591,26 +1895,100 @@ function renderOrdersPanel(host) {
 }
 
 /* ==========================================================================
-   PANEL: AKUN ADMIN (GANTI USERNAME & PASSWORD)
+   PANEL: AKUN ADMIN (PROFIL & LOGO TOKO + GANTI USERNAME & PASSWORD)
    ========================================================================== */
 
 function renderSettingsPanel(host) {
-  const currentUsername = state.session?.username || state.data.settings.admin_username || 'admin';
+  const s = state.data.settings || {};
+  const logoSrc = safeUrl(state.draftSingleImg || s.store_logo);
+  const currentUsername = state.session?.username || s.admin_username || 'admin';
   host.innerHTML = `
     <main class="admin-layout">
-      <div class="panel-card" style="max-width:560px;">
-        <h2 class="panel-title">Ganti Username &amp; Password Admin</h2>
-        <p class="panel-sub">Akses portal admin tersembunyi melalui <code>/.admin</code> atau <code>/admin.html</code>. Login default: <code>admin</code> / <code>admin123</code>.</p>
-        <form id="adminCredsForm">
-          <div class="form-group"><label class="form-label" for="credUsername">Username Admin *</label><input class="form-input" id="credUsername" required minlength="3" value="${escapeHtml(currentUsername)}"></div>
-          <div class="form-group"><label class="form-label" for="credCurPass">Password Saat Ini *</label><input class="form-input" id="credCurPass" type="password" required></div>
-          <div class="form-group"><label class="form-label" for="credNewPass">Password Baru (opsional)</label><input class="form-input" id="credNewPass" type="password" minlength="6"></div>
-          <div class="form-group"><label class="form-label" for="credConfirmPass">Konfirmasi Password Baru</label><input class="form-input" id="credConfirmPass" type="password" minlength="6"></div>
-          <button type="submit" class="btn btn-primary">Simpan Akun Admin</button>
-        </form>
+      <div class="two-col" style="align-items:start;">
+        <div class="panel-card">
+          <h2 class="panel-title">Profil &amp; Foto Logo Toko</h2>
+          <p class="panel-sub">Ubah logo utama (tampil di Header, Footer &amp; Favicon tanpa crop) serta identitas resmi toko.</p>
+
+          <div class="logo-preview-box">
+            <div class="logo-preview-thumb">
+              ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="Logo Toko">` : `<span style="font-size:22px;font-weight:900;color:var(--brand-orange);">${escapeHtml((s.store_name || 'Q').charAt(0).toUpperCase())}</span>`}
+            </div>
+            <div style="flex:1;min-width:190px;">
+              <label class="form-label" for="profLogoFile" style="margin-bottom:6px;">Upload / Ganti Foto Logo</label>
+              <input class="form-input" id="profLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+              ${s.store_logo || state.draftSingleImg ? `<button type="button" class="btn btn-danger btn-sm" id="profLogoDelBtn" style="margin-top:8px;">Hapus Logo Custom</button>` : ''}
+            </div>
+          </div>
+
+          <form id="storeProfileForm">
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label" for="profName">Nama Brand / Toko *</label><input class="form-input" id="profName" required value="${escapeHtml(s.store_name || 'Kedai-Q')}"></div>
+              <div class="form-group"><label class="form-label" for="profNiche">Tagline / Kategori</label><input class="form-input" id="profNiche" value="${escapeHtml(s.brand_niche || '')}" placeholder="Kuliner / Tahu Bumbu"></div>
+              <div class="form-group"><label class="form-label" for="profWa">Nomor WhatsApp</label><input class="form-input" id="profWa" value="${escapeHtml(s.whatsapp || '')}"></div>
+              <div class="form-group"><label class="form-label" for="profEmail">Email Toko</label><input class="form-input" id="profEmail" type="email" value="${escapeHtml(s.email || '')}"></div>
+              <div class="form-group full"><label class="form-label" for="profHours">Jam Operasional</label><input class="form-input" id="profHours" value="${escapeHtml(s.hours || '')}"></div>
+              <div class="form-group full"><label class="form-label" for="profAddr">Alamat / Area Pengiriman</label><input class="form-input" id="profAddr" value="${escapeHtml(s.address || '')}"></div>
+              <div class="form-group full"><label class="form-label" for="profDesc">Deskripsi Singkat Toko</label><textarea class="form-textarea" id="profDesc" style="min-height:84px;">${escapeHtml(s.description || '')}</textarea></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Simpan Profil &amp; Logo</button>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">Ganti Username &amp; Password Admin</h2>
+          <p class="panel-sub">Akses portal admin tersembunyi melalui <code>/.admin</code> atau <code>/admin.html</code>. Login default: <code>admin</code> / <code>admin123</code>.</p>
+          <form id="adminCredsForm">
+            <div class="form-group"><label class="form-label" for="credUsername">Username Admin *</label><input class="form-input" id="credUsername" required minlength="3" value="${escapeHtml(currentUsername)}"></div>
+            <div class="form-group"><label class="form-label" for="credCurPass">Password Saat Ini *</label><input class="form-input" id="credCurPass" type="password" required></div>
+            <div class="form-group"><label class="form-label" for="credNewPass">Password Baru (opsional)</label><input class="form-input" id="credNewPass" type="password" minlength="6"></div>
+            <div class="form-group"><label class="form-label" for="credConfirmPass">Konfirmasi Password Baru</label><input class="form-input" id="credConfirmPass" type="password" minlength="6"></div>
+            <button type="submit" class="btn btn-primary">Simpan Akun Admin</button>
+          </form>
+        </div>
       </div>
     </main>
   `;
+
+  document.getElementById('profLogoFile')?.addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      state.draftSingleImg = await uploadImage(f, 'logos');
+      renderSettingsPanel(host);
+      showToast('Logo siap disimpan — klik Simpan Profil & Logo.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  document.getElementById('profLogoDelBtn')?.addEventListener('click', async () => {
+    if (!confirm('Hapus logo custom toko?')) return;
+    state.draftSingleImg = '';
+    await saveStoreSettings({ store_logo: '' });
+    await loadAndRender();
+    showToast('Logo dikembalikan ke default.', 'success');
+  });
+
+  document.getElementById('storeProfileForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await saveStoreSettings({
+        store_logo: state.draftSingleImg || s.store_logo || '',
+        store_name: document.getElementById('profName').value.trim() || 'Kedai-Q',
+        brand_niche: document.getElementById('profNiche').value.trim(),
+        whatsapp: document.getElementById('profWa').value.trim(),
+        email: document.getElementById('profEmail').value.trim(),
+        hours: document.getElementById('profHours').value.trim(),
+        address: document.getElementById('profAddr').value.trim(),
+        description: document.getElementById('profDesc').value.trim(),
+      });
+      state.draftSingleImg = '';
+      await loadAndRender();
+      showToast('Profil & logo toko berhasil disimpan!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
 
   document.getElementById('adminCredsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
