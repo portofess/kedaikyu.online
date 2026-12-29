@@ -226,7 +226,15 @@ function renderVisualEditor(host) {
   const hasSidebar = Boolean(state.inspector);
 
   host.innerHTML = `
-    <div class="visual-workspace ${hasSidebar ? 'has-sidebar' : ''}" id="visualWorkspace">
+    <div class="visual-workspace ${hasSidebar ? 'has-sidebar' : ''}" id="visualWorkspace" style="background:transparent;">
+      <div class="page-bg-shapes" aria-hidden="true">
+        <span class="bg-shape bg-shape-1"></span>
+        <span class="bg-shape bg-shape-2"></span>
+        <span class="bg-shape bg-shape-3"></span>
+        <span class="bg-shape bg-shape-4"></span>
+        <span class="bg-shape bg-shape-5"></span>
+        <span class="bg-shape bg-shape-6"></span>
+      </div>
       <div class="visual-hint-bar">
         <span>✏️ <strong>Mode Edit Visual:</strong> Klik teks, logo, gambar, atau kartu menu untuk mengedit di panel kanan. Klik <strong>+</strong> untuk menambah konten baru.</span>
         ${state.mode === 'local' ? `<button type="button" class="btn btn-outline btn-sm" id="resetLocalBtn">Reset Demo</button>` : ''}

@@ -136,6 +136,22 @@ function renderBrandLogoEl(el, logoUrl, storeName) {
    ========================================================================== */
 
 function renderShellChrome() {
+  // Decorative Orange & Red Background Shapes across ALL pages
+  if (!document.querySelector('.page-bg-shapes')) {
+    const bg = document.createElement('div');
+    bg.className = 'page-bg-shapes';
+    bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = `
+      <span class="bg-shape bg-shape-1"></span>
+      <span class="bg-shape bg-shape-2"></span>
+      <span class="bg-shape bg-shape-3"></span>
+      <span class="bg-shape bg-shape-4"></span>
+      <span class="bg-shape bg-shape-5"></span>
+      <span class="bg-shape bg-shape-6"></span>
+    `;
+    document.body.prepend(bg);
+  }
+
   const headerHost = document.getElementById('siteHeader');
   if (headerHost) {
     const showMobileSearch = PAGE === 'home' || PAGE === 'menu';
@@ -1336,7 +1352,10 @@ function openOverlay(id) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.add('is-open');
-    document.body.style.overflow = 'hidden';
+    // Keep page scrollable & clickable when floating Cart Sidebar is open
+    if (id !== 'cartOverlay') {
+      document.body.style.overflow = 'hidden';
+    }
   }
 }
 
@@ -1344,7 +1363,10 @@ function closeOverlay(id) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.remove('is-open');
-    if (!document.querySelector('.overlay.is-open')) document.body.style.overflow = '';
+    const blockingOpen = [...document.querySelectorAll('.overlay.is-open')].some(
+      (ov) => ov.id !== 'cartOverlay'
+    );
+    if (!blockingOpen) document.body.style.overflow = '';
   }
 }
 

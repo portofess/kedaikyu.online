@@ -439,7 +439,7 @@
    DESKTOP EDITORIAL SPLIT HERO (NovaTrend Style + Merah Oranye)
    -------------------------------------------------------------------------- */
 .hero-section {
-  background: #FFFFFF;
+  background: transparent;
   position: relative;
   overflow: hidden;
   padding: 52px 0 60px;
@@ -662,9 +662,10 @@
    TRUST / VALUE PROPOSITION STRIP
    -------------------------------------------------------------------------- */
 .trust-strip {
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-  background: #FFFFFF;
+  border-top: 1px solid rgba(242, 92, 25, 0.14);
+  border-bottom: 1px solid rgba(215, 25, 32, 0.12);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(6px);
   padding: 22px 0;
 }
 
@@ -1490,47 +1491,86 @@
   line-height: 1.65;
 }
 
-/* Cart Drawer (Right Slide-over) */
+/* Floating Cart Sidebar (Narrower, No Left Blur / Dim, Click-Through) */
 .drawer-overlay {
   justify-content: flex-end;
-  padding: 0;
+  align-items: flex-start;
+  padding: 16px;
+  background: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
+  z-index: 80;
 }
 
 .drawer-panel {
   width: 100%;
-  max-width: 420px;
-  height: 100dvh;
+  max-width: 332px;
+  height: auto;
+  max-height: calc(100dvh - 32px);
   background: #FFFFFF;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-modal);
+  border-radius: 22px;
+  border: 1.5px solid #FFD4BE;
+  box-shadow: 0 22px 54px rgba(17, 17, 19, 0.16), 0 8px 20px rgba(215, 25, 32, 0.1);
+  pointer-events: auto;
+  overflow: hidden;
+  margin-top: 84px;
+  max-height: calc(100dvh - 104px);
+}
+
+.drawer-panel .modal-header {
+  padding: 13px 16px;
+  background: linear-gradient(135deg, #FFF7F2 0%, #FFFFFF 100%);
+}
+
+.drawer-panel .modal-header h2 {
+  font-size: 15.5px;
 }
 
 .drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 10px 14px;
 }
 
 .drawer-footer {
-  padding: 16px;
-  border-top: 1px solid var(--border-subtle);
-  background: #FFFFFF;
+  padding: 13px 14px;
+  border-top: 1px solid #FFE4D6;
+  background: #FFFBF8;
 }
 
 .cart-item {
   display: flex;
-  gap: 12px;
-  padding: 12px 0;
+  gap: 10px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .cart-item-thumb {
-  width: 72px;
-  height: 72px;
-  border-radius: 12px;
-  padding: 4px;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  padding: 3px;
   flex-shrink: 0;
+}
+
+.cart-item-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin: 0 0 2px;
+  line-height: 1.3;
+}
+
+.cart-item-bottom .qty-stepper button {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+.cart-item-bottom .qty-stepper span {
+  min-width: 24px;
+  font-size: 12.5px;
 }
 
 .cart-item-info {
@@ -2169,20 +2209,21 @@
    WHITE / ORANGE / RED ALTERNATING BANDS & MULTI-PAGE COMPONENTS
    ========================================================================== */
 .section-tint-orange {
-  background: #FFF7F2;
-  border-top: 1px solid #FFE8DA;
-  border-bottom: 1px solid #FFE8DA;
+  background: rgba(255, 241, 232, 0.62);
+  border-top: 1px solid rgba(242, 92, 25, 0.16);
+  border-bottom: 1px solid rgba(242, 92, 25, 0.16);
 }
 
 .section-tint-red {
-  background: #FFF5F5;
-  border-top: 1px solid #FFE1E1;
-  border-bottom: 1px solid #FFE1E1;
+  background: rgba(255, 235, 235, 0.58);
+  border-top: 1px solid rgba(215, 25, 32, 0.14);
+  border-bottom: 1px solid rgba(215, 25, 32, 0.14);
 }
 
 .page-intro {
-  background: #FFFFFF;
-  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(242, 92, 25, 0.16);
   padding: 28px 0 22px;
 }
 
@@ -2238,7 +2279,7 @@
    ========================================================================== */
 .menu-slideshow-wrap {
   padding: 22px 0 8px;
-  background: #FFFFFF;
+  background: transparent;
 }
 
 .menu-slideshow {
@@ -2829,4 +2870,114 @@
   .drawer-overlay.is-open .drawer-panel {
     animation: none;
   }
+}
+
+/* ==========================================================================
+   DECORATIVE ORANGE & RED BACKGROUND SHAPES (APPLIES TO ALL PAGES)
+   ========================================================================== */
+.page-bg-shapes {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF9F5 45%, #FFF6F4 100%);
+}
+
+.bg-shape {
+  position: absolute;
+  display: block;
+}
+
+/* Top-left warm orange organic circle */
+.bg-shape-1 {
+  width: 380px;
+  height: 380px;
+  top: -120px;
+  left: -120px;
+  border-radius: 48% 52% 62% 38% / 44% 56% 44% 56%;
+  background: linear-gradient(145deg, rgba(242, 92, 25, 0.24) 0%, rgba(255, 138, 61, 0.14) 100%);
+}
+
+/* Upper-right bold red-orange tilted pill */
+.bg-shape-2 {
+  width: 300px;
+  height: 150px;
+  top: 120px;
+  right: -75px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(215, 25, 32, 0.22) 0%, rgba(242, 92, 25, 0.16) 100%);
+  transform: rotate(-18deg);
+}
+
+/* Mid-left crimson ring */
+.bg-shape-3 {
+  width: 240px;
+  height: 240px;
+  top: 46%;
+  left: -95px;
+  border-radius: 50%;
+  border: 34px solid rgba(215, 25, 32, 0.15);
+  background: transparent;
+}
+
+/* Mid-right soft orange diamond/rounded square */
+.bg-shape-4 {
+  width: 210px;
+  height: 210px;
+  top: 58%;
+  right: -60px;
+  border-radius: 42px;
+  background: linear-gradient(160deg, rgba(242, 92, 25, 0.19) 0%, rgba(255, 179, 128, 0.12) 100%);
+  transform: rotate(24deg);
+}
+
+/* Bottom-left warm orange pill */
+.bg-shape-5 {
+  width: 290px;
+  height: 140px;
+  bottom: -45px;
+  left: 6%;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(242, 92, 25, 0.18) 0%, rgba(215, 25, 32, 0.14) 100%);
+  transform: rotate(-8deg);
+}
+
+/* Bottom-right red soft blob */
+.bg-shape-6 {
+  width: 320px;
+  height: 320px;
+  bottom: -110px;
+  right: -85px;
+  border-radius: 58% 42% 45% 55% / 52% 44% 56% 48%;
+  background: linear-gradient(145deg, rgba(215, 25, 32, 0.2) 0%, rgba(242, 92, 25, 0.12) 100%);
+}
+
+main,
+.site-footer,
+.desktop-header,
+.announcement-bar {
+  position: relative;
+  z-index: 1;
+}
+
+/* Mobile Floating Cart Adjustment */
+@media (max-width: 959px) {
+  .drawer-overlay {
+    align-items: flex-end;
+    padding: 10px 10px 76px;
+  }
+
+  .drawer-panel {
+    max-width: 100%;
+    margin-top: 0;
+    max-height: 64dvh;
+  }
+
+  .bg-shape-1 { width: 220px; height: 220px; top: -70px; left: -70px; }
+  .bg-shape-2 { width: 170px; height: 86px; top: 150px; right: -55px; }
+  .bg-shape-3 { width: 150px; height: 150px; border-width: 22px; left: -65px; }
+  .bg-shape-4 { width: 130px; height: 130px; right: -45px; }
+  .bg-shape-5 { width: 180px; height: 90px; }
+  .bg-shape-6 { width: 190px; height: 190px; bottom: -70px; right: -60px; }
 }
