@@ -34,8 +34,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #111113;
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: #111111;
+  border-bottom: 1px solid #E5E7EB;
+  box-shadow: 0 2px 10px rgba(17, 17, 19, 0.04);
   height: 62px;
   padding: 0 20px;
   display: flex;
@@ -57,13 +59,15 @@ body {
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(242, 92, 25, 0.22);
-  color: #FFA075;
+  background: #FFF1EB;
+  color: #C2410C;
+  border: 1px solid #FED7AA;
 }
 
 .admin-mode-pill.is-live {
-  background: rgba(22, 163, 74, 0.22);
-  color: #86EFAC;
+  background: #DCFCE7;
+  color: #15803D;
+  border-color: #BBF7D0;
 }
 
 .admin-layout {
@@ -497,20 +501,21 @@ body {
 }
 
 .admin-top-tab {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: transparent;
-  color: #D4D4D8;
+  border: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  color: #52525B;
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .admin-top-tab:hover {
-  color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--brand-orange);
+  background: #FFF7F3;
+  border-color: #FFD2BF;
 }
 
 .admin-top-tab.is-active {

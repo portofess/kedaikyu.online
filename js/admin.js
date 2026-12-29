@@ -159,7 +159,7 @@ function renderShell() {
           ${
             logoSrc
               ? `<span style="background:#fff;border-radius:7px;padding:2px 6px;height:30px;display:inline-flex;align-items:center;"><img src="${escapeHtml(logoSrc)}" alt="Logo" style="height:24px;width:auto;object-fit:contain;"></span>`
-              : `<span style="width:28px;height:28px;border-radius:7px;background:var(--brand-gradient);display:inline-flex;align-items:center;justify-content:center;font-weight:900;">Q</span>`
+              : `<span style="width:28px;height:28px;border-radius:7px;background:var(--brand-gradient);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;">Q</span>`
           }
           <span class="admin-mode-pill ${state.mode === 'supabase' ? 'is-live' : ''}">
             ${state.mode === 'supabase' ? 'Live' : 'Preview'}
@@ -174,7 +174,7 @@ function renderShell() {
         </nav>
 
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-          <a href="index.html" target="_blank" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">Toko ↗</a>
+          <a href="index.html" target="_blank" class="btn btn-outline btn-sm">Toko ↗</a>
           <button type="button" id="logoutBtn" class="btn btn-danger btn-sm">Keluar</button>
         </div>
       </header>
