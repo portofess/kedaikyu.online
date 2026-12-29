@@ -199,18 +199,22 @@ Sesuai permintaan khusus client agar **seluruh gambar, ukuran/proporsi gambar, j
 
 ---
 
-## 5. Spesifikasi Admin Panel (`/admin`)
+## 5. Spesifikasi Admin Panel Tersembunyi (`/admin.html`) & Akun Google Pelanggan
+
+- **Halaman Login Admin Tersembunyi**: Tidak ada tautan/tombol Admin di tampilan storefront publik (dilengkapi `noindex, nofollow`). Login awal menggunakan username `admin` dan password `admin123`, dan dapat diganti kapan saja di menu **Pengaturan → Ganti Username & Password Admin**.
+- **Upload Logo Toko Otomatis**: Admin dapat meng-upload/mengganti foto logo toko (tanpa crop) yang otomatis tampil di Header Desktop, Header Mobile, Footer, dan Favicon.
+- **Login & Buat Akun Pelanggan dengan Google (Gmail)**: Menggunakan **Supabase Auth Native Google OAuth** (`signInWithOAuth({ provider: 'google' })`) + pendaftaran Gmail & Password (lebih ringan & 0 MB RAM dibanding library PHP `thephpleague/oauth2-google`), lengkap dengan simpan profil alamat & riwayat pesanan pelanggan (`customer_profiles` & `orders.user_id`).
 
 | Modul | Fitur Utama |
 | :--- | :--- |
-| **Autentikasi** | Login aman (email/username + password `password_hash`), proteksi sesi & CSRF token. |
+| **Autentikasi Admin** | Halaman login tersembunyi (`/admin.html`), username `admin` / `admin123` (bisa diganti di Pengaturan Admin), plus opsi Google Admin untuk email terdaftar di `admin_users`. |
 | **Dashboard** | Ringkasan jumlah produk, total pesanan masuk, status aktif QRIS, dan jumlah rekening bank aktif. |
-| **Kelola Produk** | CRUD produk, multi-upload gambar (disimpan asli tanpa crop), atur harga normal/promo, varian, stok, kategori, deskripsi penuh, dan toggle `Best Seller`. |
+| **Kelola Produk (Full CRUD)** | CRUD produk, multi-upload gambar (disimpan asli tanpa crop) atau tempel URL gambar Blibli, harga normal/promo, varian, stok, kategori, deskripsi penuh, dan toggle `Best Seller`. |
 | **Kelola Kategori** | CRUD kategori/etalase produk dan urutan tampilan. |
 | **Pengaturan Bank** | Pilih bank (logo otomatis muncul), input nomor rekening, atas nama, urutan, dan toggle aktif/nonaktif. |
 | **Pengaturan QRIS** | Upload/ganti/hapus gambar QRIS, nama merchant, catatan pembayaran, dan toggle aktif/nonaktif. |
-| **Pesanan Masuk** | Lihat detail pesanan, ubah status (*Menunggu Pembayaran*, *Diproses*, *Dikirim*, *Selesai*, *Dibatalkan*), tombol cepat chat WA pembeli. |
-| **Pengaturan Toko** | Ubah nama brand, tagline, deskripsi profil toko, nomor WA (`0819 3028 4485`), email (`petanikota76@gmail.com`), tautan Blibli, banner hero, dan testimoni. |
+| **Pesanan Masuk** | Lihat detail pesanan, ubah status (*Menunggu Pembayaran*, *Terkonfirmasi*, *Diproses*, *Dikirim*, *Selesai*, *Dibatalkan*), tombol cepat chat WA pembeli. |
+| **Pengaturan Toko & Logo** | Upload/ganti **Foto Logo Toko** (otomatis update ke tampilan toko), ganti username & password admin, ubah nama brand, nomor WA (`0819 3028 4485`), email (`petanikota76@gmail.com`), tautan Blibli, dan banner hero. |
 
 ---
 

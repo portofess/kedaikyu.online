@@ -1,4 +1,14 @@
-import { getStoreBundle, createOrder } from './db.js';
+import {
+  getStoreBundle,
+  createOrder,
+  getCustomerUser,
+  signInWithGoogleCustomer,
+  signUpCustomerWithEmail,
+  signInCustomerWithEmail,
+  saveCustomerProfile,
+  signOutCustomer,
+  getCustomerOrders,
+} from './db.js';
 import { getBankLogoPath } from './banks.js';
 import {
   escapeHtml,
@@ -8,11 +18,14 @@ import {
   buildOrderWaLink,
   buildGeneralWaLink,
   copyToClipboard,
+  formatDateTime,
   showToast,
   safeUrl,
 } from './utils.js';
 
 const CART_KEY = 'kedaiq_cart_v1';
+
+const GOOGLE_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
 
 const state = {
   mode: 'local',
@@ -21,6 +34,9 @@ const state = {
   categories: [],
   products: [],
   testimonials: [],
+  customer: null,
+  customerOrders: [],
+  authTab: 'login', // login | signup
   activeCategory: 'all',
   searchQuery: '',
   cart: loadCart(),
@@ -31,12 +47,12 @@ const state = {
     qty: 1,
   },
   checkout: {
-    step: 1, // 1: Customer Data, 2: Payment Selection (Conditional), 3: Payment Instructions & WA
+    step: 1,
     customerName: '',
     customerPhone: '',
     customerAddress: '',
     notes: '',
-    paymentMethod: '', // 'bank' | 'qris' | 'wa_only'
+    paymentMethod: '',
     selectedBankId: '',
     placedOrder: null,
   },
@@ -91,13 +107,14 @@ async function init() {
   updateCartBadges();
 
   try {
-    const bundle = await getStoreBundle();
+    const [bundle, customer] = await Promise.all([getStoreBundle(), getCustomerUser()]);
     state.mode = bundle.mode;
     state.settings = bundle.settings;
     state.banks = bundle.banks;
     state.categories = bundle.categories;
     state.products = bundle.products;
     state.testimonials = bundle.testimonials;
+    state.customer = customer;
     renderAll();
   } catch (err) {
     console.error(err);
@@ -107,6 +124,7 @@ async function init() {
 
 function renderAll() {
   applyStoreSettings();
+  renderAccountHeaderSlot();
   renderHeroFloatCards();
   renderMobileShortcuts();
   renderCategories();
@@ -114,6 +132,18 @@ function renderAll() {
   renderProducts();
   renderBestSellers();
   renderTestimonials();
+}
+
+function renderBrandLogoEl(el, logoUrl, storeName) {
+  if (!el) return;
+  const cleanLogo = safeUrl(logoUrl);
+  if (cleanLogo) {
+    el.classList.add('has-logo');
+    el.innerHTML = `<img src="${escapeHtml(cleanLogo)}" alt="Logo ${escapeHtml(storeName)}">`;
+  } else {
+    el.classList.remove('has-logo');
+    el.textContent = (storeName || 'Q').trim().charAt(0).toUpperCase() || 'Q';
+  }
 }
 
 function applyStoreSettings() {
@@ -140,6 +170,15 @@ function applyStoreSettings() {
   setTxt('footerHours', s.hours);
   setTxt('footerAddress', s.address);
 
+  // Auto-update custom uploaded store logo across Desktop, Mobile, Footer & Favicon
+  renderBrandLogoEl(document.getElementById('desktopBrandLogo'), s.store_logo, s.store_name);
+  renderBrandLogoEl(document.getElementById('mobileBrandLogo'), s.store_logo, s.store_name);
+  renderBrandLogoEl(document.getElementById('footerBrandLogo'), s.store_logo, s.store_name);
+  const fav = document.getElementById('siteFavicon');
+  if (fav && safeUrl(s.store_logo)) {
+    fav.href = safeUrl(s.store_logo);
+  }
+
   const heroSrc = safeUrl(s.hero_image, 'assets/images/hero-tahu-bumbu.jpg');
   document.getElementById('heroMainImg').src = heroSrc;
   document.getElementById('mobileHeroImg').src = heroSrc;
@@ -148,7 +187,7 @@ function applyStoreSettings() {
     s.whatsapp,
     `Halo ${s.store_name}, saya ingin bertanya / pesan Tahu Bumbu dari website kedaikyu.online.`
   );
-  ['desktopWaBtn', 'promoWaLink', 'footerWaBtn', 'fabWaLink', 'mobileBottomWa'].forEach((id) => {
+  ['desktopWaBtn', 'promoWaLink', 'footerWaBtn', 'fabWaLink'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.href = waUrl;
   });
@@ -170,9 +209,184 @@ function applyStoreSettings() {
   const badge = document.getElementById('dbModeBadge');
   if (badge) {
     badge.textContent =
-      state.mode === 'supabase' ? 'Database: Supabase Live' : 'Mode Preview Lokal (Siap sambung Supabase)';
+      state.mode === 'supabase' ? 'Database: Supabase Live' : 'Mode Preview Lokal';
   }
 }
+
+function renderAccountHeaderSlot() {
+  const slot = document.getElementById('desktopAccountSlot');
+  const mobileLabel = document.getElementById('mobileAccountLabel');
+  if (!slot) return;
+
+  if (!state.customer) {
+    slot.innerHTML = `<button type="button" class="btn btn-outline btn-sm btn-pill" data-open-account>Masuk / Daftar</button>`;
+    if (mobileLabel) mobileLabel.textContent = 'Akun';
+    return;
+  }
+
+  const nameShort = (state.customer.full_name || state.customer.email || 'Akun').split(' ')[0];
+  const avatar = safeUrl(state.customer.avatar_url);
+  const initial = nameShort.charAt(0).toUpperCase();
+  slot.innerHTML = `
+    <button type="button" class="user-chip-btn" data-open-account title="Akun & Pesanan Saya">
+      <span class="user-chip-avatar">${avatar ? `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(nameShort)}">` : escapeHtml(initial)}</span>
+      <span>${escapeHtml(nameShort)}</span>
+    </button>
+  `;
+  if (mobileLabel) mobileLabel.textContent = nameShort.slice(0, 10);
+}
+
+/* ==========================================================================
+   CUSTOMER ACCOUNT MODAL (GOOGLE OAUTH + GMAIL SIGNUP + PROFILE + MY ORDERS)
+   ========================================================================== */
+
+async function openAccountModal() {
+  if (state.customer) {
+    state.customerOrders = await getCustomerOrders();
+  }
+  renderAccountModal();
+  openOverlay('accountOverlay');
+}
+
+function renderAccountModal() {
+  const titleEl = document.getElementById('accountModalTitle');
+  const body = document.getElementById('accountContent');
+
+  if (!state.customer) {
+    titleEl.textContent = state.authTab === 'signup' ? 'Daftar Akun Pelanggan' : 'Masuk ke Akun Kedai-Q';
+    const isLocal = state.mode === 'local';
+
+    body.innerHTML = `
+      <p style="margin:0 0 14px;font-size:13px;color:var(--ink-muted);">
+        Masuk atau buat akun baru pakai <strong>Google (Gmail)</strong> agar data pengiriman otomatis tersimpan dan kamu bisa melihat riwayat pesanan.
+      </p>
+
+      <button type="button" class="btn btn-google btn-pill btn-block" id="googleAuthBtn">
+        ${GOOGLE_ICON_SVG}
+        <span>${state.authTab === 'signup' ? 'Daftar Cepat dengan Google (Gmail)' : 'Masuk dengan Google (Gmail)'}</span>
+      </button>
+
+      ${
+        isLocal
+          ? `<div style="margin-top:8px;font-size:11.5px;color:var(--ink-muted);text-align:center;">Mode preview lokal aktif — login Google live otomatis aktif setelah Google Provider dinyalakan di Supabase.</div>`
+          : ''
+      }
+
+      <div class="auth-divider">atau gunakan Gmail &amp; Password</div>
+
+      <div class="auth-tab-row">
+        <button type="button" class="auth-tab ${state.authTab === 'login' ? 'is-active' : ''}" data-auth-tab="login">Masuk</button>
+        <button type="button" class="auth-tab ${state.authTab === 'signup' ? 'is-active' : ''}" data-auth-tab="signup">Daftar Akun Baru</button>
+      </div>
+
+      ${
+        state.authTab === 'login'
+          ? `<form id="customerLoginForm">
+              <div class="form-group">
+                <label class="form-label" for="custLoginEmail">Email Gmail</label>
+                <input class="form-input" id="custLoginEmail" type="email" required placeholder="nama@gmail.com">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custLoginPass">Password</label>
+                <input class="form-input" id="custLoginPass" type="password" required placeholder="Masukkan password">
+              </div>
+              <button type="submit" class="btn btn-primary btn-pill btn-block">Masuk</button>
+            </form>`
+          : `<form id="customerSignupForm">
+              <div class="form-group">
+                <label class="form-label" for="custRegName">Nama Lengkap *</label>
+                <input class="form-input" id="custRegName" required placeholder="Contoh: Rina Kusuma">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custRegEmail">Email Gmail *</label>
+                <input class="form-input" id="custRegEmail" type="email" required placeholder="nama@gmail.com">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custRegPhone">Nomor WhatsApp</label>
+                <input class="form-input" id="custRegPhone" type="tel" placeholder="081234567890">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="custRegPass">Password (min. 6 karakter) *</label>
+                <input class="form-input" id="custRegPass" type="password" minlength="6" required placeholder="Buat password akun">
+              </div>
+              <button type="submit" class="btn btn-primary btn-pill btn-block">Buat Akun Sekarang</button>
+            </form>`
+      }
+    `;
+    return;
+  }
+
+  // Logged-in customer view (Mobile Account Screen Style)
+  titleEl.textContent = 'Akun & Pesanan Saya';
+  const u = state.customer;
+  const avatar = safeUrl(u.avatar_url);
+  const initial = (u.full_name || u.email || 'U').charAt(0).toUpperCase();
+  const statusLabels = {
+    pending: 'Menunggu Pembayaran',
+    confirmed: 'Terkonfirmasi',
+    processing: 'Diproses',
+    shipped: 'Dikirim',
+    completed: 'Selesai',
+    cancelled: 'Dibatalkan',
+  };
+
+  body.innerHTML = `
+    <div class="account-hero">
+      <div class="account-avatar">${avatar ? `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(u.full_name)}">` : escapeHtml(initial)}</div>
+      <div style="font-size:18px;font-weight:800;">${escapeHtml(u.full_name)}</div>
+      <div style="font-size:12.5px;opacity:0.9;">${escapeHtml(u.email)}</div>
+      <span class="member-pill">★ Member Kedai-Q ${u.provider === 'google' ? '• Google' : ''}</span>
+    </div>
+
+    <form id="customerProfileForm" style="margin-bottom:20px;">
+      <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:800;">Data Pengiriman Tersimpan</h3>
+      <div class="form-group">
+        <label class="form-label" for="profName">Nama Lengkap</label>
+        <input class="form-input" id="profName" required value="${escapeHtml(u.full_name || '')}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="profPhone">Nomor WhatsApp</label>
+        <input class="form-input" id="profPhone" type="tel" value="${escapeHtml(u.phone || '')}" placeholder="081234567890">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="profAddr">Alamat Lengkap</label>
+        <textarea class="form-textarea" id="profAddr" style="min-height:68px;" placeholder="Alamat lengkap pengiriman...">${escapeHtml(u.address || '')}</textarea>
+      </div>
+      <button type="submit" class="btn btn-dark btn-sm btn-pill">Simpan Profil</button>
+    </form>
+
+    <div style="margin-bottom:18px;">
+      <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:800;">Riwayat Pesanan Saya (${state.customerOrders.length})</h3>
+      ${
+        state.customerOrders.length
+          ? state.customerOrders
+              .map(
+                (o) => `
+                  <div class="my-order-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+                      <strong class="tabular-nums" style="font-size:13.5px;">${escapeHtml(o.order_code)}</strong>
+                      <span class="badge" style="background:var(--brand-tint);color:var(--brand-red);">${escapeHtml(statusLabels[o.status] || o.status)}</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">${escapeHtml(formatDateTime(o.created_at))}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <strong class="tabular-nums" style="color:var(--brand-red);">${formatRupiah(o.total_amount)}</strong>
+                      <a href="${escapeHtml(buildOrderWaLink(state.settings.whatsapp, o))}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:var(--success);">Konfirmasi WA →</a>
+                    </div>
+                  </div>
+                `
+              )
+              .join('')
+          : `<div style="padding:14px;border-radius:12px;background:var(--bg-card-subtle);font-size:13px;color:var(--ink-muted);text-align:center;">Belum ada riwayat pesanan di akun ini.</div>`
+      }
+    </div>
+
+    <button type="button" class="btn btn-outline btn-pill btn-block" id="customerLogoutBtn" style="color:var(--danger);border-color:#FECACA;">Keluar dari Akun</button>
+  `;
+}
+
+/* ==========================================================================
+   CATALOG RENDERERS
+   ========================================================================== */
 
 function renderHeroFloatCards() {
   const wrap = document.getElementById('heroFloatCards');
@@ -593,7 +807,13 @@ function openCheckout() {
   state.checkout.step = 1;
   state.checkout.placedOrder = null;
 
-  // Set default conditional payment method based on what admin has uploaded/enabled
+  // Auto-fill from logged-in Google/Gmail customer profile if available
+  if (state.customer) {
+    if (!state.checkout.customerName) state.checkout.customerName = state.customer.full_name || '';
+    if (!state.checkout.customerPhone) state.checkout.customerPhone = state.customer.phone || '';
+    if (!state.checkout.customerAddress) state.checkout.customerAddress = state.customer.address || '';
+  }
+
   if (hasActiveBanks()) {
     state.checkout.paymentMethod = 'bank';
     state.checkout.selectedBankId = state.banks[0].id;
@@ -639,6 +859,16 @@ function renderCheckout() {
     titleEl.textContent = 'Checkout — Data Pengiriman';
     wrap.innerHTML = `
       ${renderStepper(1)}
+      ${
+        !state.customer
+          ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:#FFF8F5;border:1px solid #FFD8C7;margin-bottom:14px;font-size:12.5px;">
+              <span>Punya akun Google/Gmail? Masuk agar pesanan tersimpan.</span>
+              <button type="button" class="btn btn-outline btn-sm btn-pill" data-open-account>Masuk</button>
+            </div>`
+          : `<div style="padding:8px 12px;border-radius:10px;background:var(--success-bg);color:#166534;font-size:12px;font-weight:700;margin-bottom:14px;">
+              ✓ Login sebagai ${escapeHtml(state.customer.email)} — pesanan otomatis tersimpan ke akun Anda.
+            </div>`
+      }
       <form id="checkoutStep1Form">
         <div class="form-group">
           <label class="form-label" for="coName">Nama Lengkap *</label>
@@ -849,6 +1079,7 @@ async function handlePlaceOrder() {
     method === 'bank' ? state.banks.find((b) => b.id === state.checkout.selectedBankId) || state.banks[0] : null;
 
   const orderPayload = {
+    user_id: state.customer?.id || null,
     order_code: generateOrderCode(),
     customer_name: state.checkout.customerName,
     customer_phone: state.checkout.customerPhone,
@@ -872,6 +1103,18 @@ async function handlePlaceOrder() {
 
   try {
     const saved = await createOrder(orderPayload);
+    if (state.customer) {
+      saveCustomerProfile({
+        full_name: state.checkout.customerName,
+        phone: state.checkout.customerPhone,
+        address: state.checkout.customerAddress,
+      }).then((updated) => {
+        if (updated) {
+          state.customer = updated;
+          renderAccountHeaderSlot();
+        }
+      }).catch(() => {});
+    }
     state.checkout.placedOrder = saved;
     state.checkout.step = 3;
     state.cart = [];
@@ -917,7 +1160,6 @@ function openLightbox(src) {
 }
 
 function bindGlobalEvents() {
-  // Search inputs (Desktop + Mobile synced)
   const syncSearch = (val) => {
     state.searchQuery = val;
     const dIn = document.getElementById('desktopSearchInput');
@@ -935,7 +1177,6 @@ function bindGlobalEvents() {
     }
   });
 
-  // Cart triggers
   ['desktopCartBtn', 'mobileCartBtn', 'mobileBottomCartBtn'].forEach((id) => {
     document.getElementById(id)?.addEventListener('click', openCartDrawer);
   });
@@ -949,7 +1190,6 @@ function bindGlobalEvents() {
 
   document.getElementById('lightboxCloseBtn')?.addEventListener('click', () => closeOverlay('lightboxOverlay'));
 
-  // Close overlays on backdrop click or Escape
   document.querySelectorAll('.overlay').forEach((ov) => {
     ov.addEventListener('click', (e) => {
       if (e.target === ov) closeOverlay(ov.id);
@@ -962,11 +1202,54 @@ function bindGlobalEvents() {
     }
   });
 
-  // Delegated click handler
   document.addEventListener('click', async (e) => {
     const closeBtn = e.target.closest('[data-close-modal]');
     if (closeBtn) {
       closeOverlay(closeBtn.dataset.closeModal);
+      return;
+    }
+
+    if (e.target.closest('[data-open-account]')) {
+      e.preventDefault();
+      closeOverlay('checkoutOverlay');
+      openAccountModal();
+      return;
+    }
+
+    const authTabBtn = e.target.closest('[data-auth-tab]');
+    if (authTabBtn) {
+      state.authTab = authTabBtn.dataset.authTab;
+      renderAccountModal();
+      return;
+    }
+
+    if (e.target.closest('#googleAuthBtn')) {
+      try {
+        if (state.mode === 'local') {
+          const email = prompt('Simulasi Preview Lokal — Masukkan alamat Gmail Anda:', 'pelanggan@gmail.com');
+          if (!email) return;
+          const res = await signInWithGoogleCustomer(email, email.split('@')[0]);
+          state.customer = res.user;
+          renderAccountHeaderSlot();
+          state.customerOrders = await getCustomerOrders();
+          renderAccountModal();
+          showToast('Berhasil masuk dengan Gmail (Mode Preview Lokal).', 'success');
+        } else {
+          await signInWithGoogleCustomer();
+        }
+      } catch (err) {
+        showToast('Gagal login Google: ' + (err.message || 'Periksa konfigurasi Google Provider di Supabase'), 'error');
+      }
+      return;
+    }
+
+    if (e.target.closest('#customerLogoutBtn')) {
+      await signOutCustomer();
+      state.customer = null;
+      state.customerOrders = [];
+      renderAccountHeaderSlot();
+      renderAccountModal();
+      showToast('Berhasil keluar dari akun.', 'success');
       return;
     }
 
@@ -1081,8 +1364,7 @@ function bindGlobalEvents() {
     }
   });
 
-  // Checkout Step 1 submit
-  document.addEventListener('submit', (e) => {
+  document.addEventListener('submit', async (e) => {
     if (e.target.id === 'checkoutStep1Form') {
       e.preventDefault();
       state.checkout.customerName = document.getElementById('coName').value.trim();
@@ -1096,6 +1378,64 @@ function bindGlobalEvents() {
       }
       state.checkout.step = 2;
       renderCheckout();
+      return;
+    }
+
+    if (e.target.id === 'customerLoginForm') {
+      e.preventDefault();
+      try {
+        const email = document.getElementById('custLoginEmail').value;
+        const pass = document.getElementById('custLoginPass').value;
+        state.customer = await signInCustomerWithEmail(email, pass);
+        state.customerOrders = await getCustomerOrders();
+        renderAccountHeaderSlot();
+        renderAccountModal();
+        showToast('Berhasil masuk!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Gagal masuk.', 'error');
+      }
+      return;
+    }
+
+    if (e.target.id === 'customerSignupForm') {
+      e.preventDefault();
+      try {
+        const res = await signUpCustomerWithEmail({
+          full_name: document.getElementById('custRegName').value,
+          email: document.getElementById('custRegEmail').value,
+          phone: document.getElementById('custRegPhone').value,
+          password: document.getElementById('custRegPass').value,
+        });
+        if (res.needsVerification) {
+          showToast('Pendaftaran berhasil! Silakan cek inbox Gmail Anda untuk verifikasi.', 'success');
+          state.authTab = 'login';
+          renderAccountModal();
+        } else {
+          state.customer = res.user;
+          state.customerOrders = await getCustomerOrders();
+          renderAccountHeaderSlot();
+          renderAccountModal();
+          showToast('Akun Gmail berhasil dibuat!', 'success');
+        }
+      } catch (err) {
+        showToast(err.message || 'Gagal mendaftar.', 'error');
+      }
+      return;
+    }
+
+    if (e.target.id === 'customerProfileForm') {
+      e.preventDefault();
+      try {
+        state.customer = await saveCustomerProfile({
+          full_name: document.getElementById('profName').value,
+          phone: document.getElementById('profPhone').value,
+          address: document.getElementById('profAddr').value,
+        });
+        renderAccountHeaderSlot();
+        showToast('Profil pengiriman berhasil disimpan!', 'success');
+      } catch (err) {
+        showToast(err.message || 'Gagal menyimpan profil.', 'error');
+      }
     }
   });
 }

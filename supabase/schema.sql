@@ -1,30 +1,49 @@
 -- ============================================================================
 -- Kedai-Q (kedaikyu.online) — Supabase PostgreSQL Schema & Security Policies
--- Ultra-lightweight E-Commerce Storefront + Manual Payment (Bank + QRIS) + WA
+-- Ultra-lightweight E-Commerce Storefront + Google OAuth + Manual Bank/QRIS + WA
 -- ============================================================================
 -- Cara pakai:
 -- 1. Buka Supabase Dashboard -> SQL Editor -> New Query
 -- 2. Copy-paste seluruh isi file ini lalu klik RUN.
--- 3. Buat akun admin di Authentication -> Users (Add User: email + password).
--- 4. Jalankan perintah berikut untuk menjadikan user tersebut Admin:
---    INSERT INTO public.admin_users (user_id, email)
---    SELECT id, email FROM auth.users WHERE email = 'petanikota76@gmail.com';
+-- 3. Buat akun admin di Authentication -> Users -> Add User:
+--      Email    : admin@kedaikyu.online
+--      Password : admin123  (ganti nanti di Admin Panel -> Pengaturan)
+--      Centang "Auto Confirm User"
+-- 4. Daftarkan user tersebut ke tabel public.admin_users:
+--      INSERT INTO public.admin_users (user_id, username, email)
+--      SELECT id, 'admin', email FROM auth.users WHERE email = 'admin@kedaikyu.online'
+--      ON CONFLICT (user_id) DO NOTHING;
+-- 5. Untuk Login & Daftar dengan Google (Gmail):
+--      Buka Authentication -> Providers -> Google -> Enable,
+--      masukkan Google Client ID & Client Secret dari Google Cloud Console.
 -- ============================================================================
 
--- 1. Extensions
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- 2. Admin Users Whitelist (Authorization via dedicated table, never user_metadata)
+-- 1. Admin Users Whitelist (Authorization via dedicated table, not JWT user meta)
 CREATE TABLE IF NOT EXISTS public.admin_users (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  username TEXT NOT NULL UNIQUE DEFAULT 'admin',
   email TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3. Store Settings (Single-row config + Conditional QRIS)
+-- 2. Customer Profiles (Google / Gmail Auth Users)
+CREATE TABLE IF NOT EXISTS public.customer_profiles (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  full_name TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Store Settings (Single-row config + Custom Store Logo + Conditional QRIS + Admin Username)
 CREATE TABLE IF NOT EXISTS public.store_settings (
   id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   store_name TEXT NOT NULL DEFAULT 'Kedai-Q',
+  store_logo TEXT NOT NULL DEFAULT '',
   brand_niche TEXT NOT NULL DEFAULT 'Kuliner • Tahu Bumbu',
   tagline TEXT NOT NULL DEFAULT 'Gurihnya Tahu Bumbu Kedai-Q, Fresh & Bikin Nagih',
   description TEXT NOT NULL DEFAULT 'Kedai-Q menghadirkan olahan tahu bumbu racikan khas dengan bahan segar pilihan, kemasan higienis, dan cita rasa gurih pedas yang pas untuk santapan keluarga maupun camilan harian.',
@@ -42,8 +61,16 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   qris_merchant_name TEXT NOT NULL DEFAULT 'Kedai-Q',
   qris_notes TEXT NOT NULL DEFAULT 'Scan QRIS di atas melalui m-Banking atau E-Wallet (GoPay, OVO, DANA, ShopeePay, LinkAja), lalu kirim bukti bayar ke WhatsApp.',
   qris_active BOOLEAN NOT NULL DEFAULT FALSE,
+  admin_username TEXT NOT NULL DEFAULT 'admin',
+  admin_auth_email TEXT NOT NULL DEFAULT 'admin@kedaikyu.online',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Safe column upgrades for existing databases
+ALTER TABLE public.admin_users ADD COLUMN IF NOT EXISTS username TEXT NOT NULL DEFAULT 'admin';
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS store_logo TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS admin_username TEXT NOT NULL DEFAULT 'admin';
+ALTER TABLE public.store_settings ADD COLUMN IF NOT EXISTS admin_auth_email TEXT NOT NULL DEFAULT 'admin@kedaikyu.online';
 
 -- 4. Bank Accounts (Auto-logo mapped by bank_code; only active rows appear on checkout)
 CREATE TABLE IF NOT EXISTS public.bank_accounts (
@@ -62,7 +89,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   slug TEXT NOT NULL UNIQUE,
-  icon TEXT NOT NULL DEFAULT 'utensils',
+  icon TEXT NOT NULL DEFAULT 'flame',
   image TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -94,9 +121,10 @@ CREATE TABLE IF NOT EXISTS public.products (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 7. Orders (Public INSERT only; Admin SELECT/UPDATE/DELETE)
+-- 7. Orders (Public INSERT; Customer reads own orders via user_id; Admin manages all)
 CREATE TABLE IF NOT EXISTS public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   order_code TEXT NOT NULL UNIQUE,
   customer_name TEXT NOT NULL CHECK (char_length(trim(customer_name)) >= 2),
   customer_phone TEXT NOT NULL CHECK (char_length(trim(customer_phone)) >= 6),
@@ -113,6 +141,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL;
+
 -- 8. Testimonials
 CREATE TABLE IF NOT EXISTS public.testimonials (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -125,16 +155,17 @@ CREATE TABLE IF NOT EXISTS public.testimonials (
 );
 
 -- ============================================================================
--- Indexes (Lightweight & Fast Queries)
+-- Indexes
 -- ============================================================================
 CREATE INDEX IF NOT EXISTS idx_bank_accounts_active_order ON public.bank_accounts (is_active, sort_order, created_at);
 CREATE INDEX IF NOT EXISTS idx_categories_active_order ON public.categories (is_active, sort_order);
 CREATE INDEX IF NOT EXISTS idx_products_active_cat ON public.products (is_active, category_id, sort_order);
 CREATE INDEX IF NOT EXISTS idx_products_bestseller ON public.products (is_active, is_bestseller);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders (user_id, created_at DESC);
 
 -- ============================================================================
--- Explicit Grants for Supabase Data API (anon & authenticated)
+-- Explicit Grants for Supabase Data API
 -- ============================================================================
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 
@@ -156,12 +187,15 @@ GRANT INSERT, UPDATE, DELETE ON public.testimonials TO authenticated;
 GRANT INSERT ON public.orders TO anon, authenticated;
 GRANT SELECT, UPDATE, DELETE ON public.orders TO authenticated;
 
-GRANT SELECT ON public.admin_users TO authenticated;
+GRANT SELECT, UPDATE ON public.admin_users TO authenticated;
+
+GRANT SELECT, INSERT, UPDATE ON public.customer_profiles TO authenticated;
 
 -- ============================================================================
 -- Row Level Security (RLS) on Every Public Table
 -- ============================================================================
 ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customer_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bank_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
@@ -169,11 +203,34 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.testimonials ENABLE ROW LEVEL SECURITY;
 
--- admin_users: authenticated users can only verify their own membership
+-- admin_users: authenticated users can only verify & update their own username
 DROP POLICY IF EXISTS "admin_users_select_self" ON public.admin_users;
 CREATE POLICY "admin_users_select_self" ON public.admin_users
   FOR SELECT TO authenticated
   USING ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "admin_users_update_self" ON public.admin_users;
+CREATE POLICY "admin_users_update_self" ON public.admin_users
+  FOR UPDATE TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+-- customer_profiles: each logged-in customer accesses ONLY their own profile
+DROP POLICY IF EXISTS "customer_profiles_select_own" ON public.customer_profiles;
+CREATE POLICY "customer_profiles_select_own" ON public.customer_profiles
+  FOR SELECT TO authenticated
+  USING ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "customer_profiles_insert_own" ON public.customer_profiles;
+CREATE POLICY "customer_profiles_insert_own" ON public.customer_profiles
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "customer_profiles_update_own" ON public.customer_profiles;
+CREATE POLICY "customer_profiles_update_own" ON public.customer_profiles
+  FOR UPDATE TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
 
 -- store_settings: public read, admin write
 DROP POLICY IF EXISTS "store_settings_public_read" ON public.store_settings;
@@ -276,21 +333,36 @@ CREATE POLICY "products_admin_delete" ON public.products
   FOR DELETE TO authenticated
   USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
 
--- orders: public INSERT (status forced pending), ONLY admin can SELECT/UPDATE/DELETE
+-- orders: anon/auth INSERT; logged-in customer reads OWN orders; admin manages ALL
 DROP POLICY IF EXISTS "orders_public_insert" ON public.orders;
 CREATE POLICY "orders_public_insert" ON public.orders
-  FOR INSERT TO anon, authenticated
+  FOR INSERT TO anon
   WITH CHECK (
-    status = 'pending'
+    user_id IS NULL
+    AND status = 'pending'
     AND total_amount >= 0
     AND jsonb_typeof(items_json) = 'array'
     AND jsonb_array_length(items_json) > 0
   );
 
-DROP POLICY IF EXISTS "orders_admin_select" ON public.orders;
-CREATE POLICY "orders_admin_select" ON public.orders
+DROP POLICY IF EXISTS "orders_auth_insert" ON public.orders;
+CREATE POLICY "orders_auth_insert" ON public.orders
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    (user_id IS NULL OR user_id = (SELECT auth.uid()))
+    AND status = 'pending'
+    AND total_amount >= 0
+    AND jsonb_typeof(items_json) = 'array'
+    AND jsonb_array_length(items_json) > 0
+  );
+
+DROP POLICY IF EXISTS "orders_customer_select_own" ON public.orders;
+CREATE POLICY "orders_customer_select_own" ON public.orders
   FOR SELECT TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
+  USING (
+    user_id = (SELECT auth.uid())
+    OR EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid()))
+  );
 
 DROP POLICY IF EXISTS "orders_admin_update" ON public.orders;
 CREATE POLICY "orders_admin_update" ON public.orders
@@ -303,7 +375,7 @@ CREATE POLICY "orders_admin_delete" ON public.orders
   FOR DELETE TO authenticated
   USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
 
--- testimonials: public read active, admin full CRUD
+-- testimonials
 DROP POLICY IF EXISTS "testimonials_public_read" ON public.testimonials;
 CREATE POLICY "testimonials_public_read" ON public.testimonials
   FOR SELECT TO anon, authenticated
@@ -326,7 +398,7 @@ CREATE POLICY "testimonials_admin_delete" ON public.testimonials
   USING (EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = (SELECT auth.uid())));
 
 -- ============================================================================
--- Supabase Storage Bucket & Policies (kedaikyu-media: Products + QRIS)
+-- Supabase Storage Bucket & Policies (kedaikyu-media: Products, Logo, QRIS)
 -- Upsert requires INSERT + SELECT + UPDATE
 -- ============================================================================
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -335,9 +407,10 @@ VALUES (
   'kedaikyu-media',
   TRUE,
   5242880,
-  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+  SET allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 DROP POLICY IF EXISTS "kedaikyu_media_public_read" ON storage.objects;
 CREATE POLICY "kedaikyu_media_public_read" ON storage.objects
@@ -421,7 +494,7 @@ FROM (
       4.9,
       320,
       'Tahu goreng renyah di luar, lembut di dalam, disiram racikan bumbu khas Kedai-Q.',
-      E'Tahu Bumbu Original khas Kedai-Q dibuat setiap hari dari tahu pilihan berkualitas tanpa pengawet, dipadukan dengan racikan bumbu rempah gurih-manis yang meresap sempurna.\n\nKeunggulan Produk:\n• Isi 10 potong tahu bumbu siap santap + bumbu terpisah agar tetap renyah\n• Kemasan food-grade higienis & rapat\n• Cocok untuk camilan keluarga, lauk nasi hangat, maupun sajian acara\n\nCatatan: Admin dapat mengganti foto, harga, varian, dan deskripsi ini kapan saja di Admin Panel agar 100% sama dengan katalog Blibli Kedai-Q.',
+      E'Tahu Bumbu Original khas Kedai-Q dibuat setiap hari dari tahu pilihan berkualitas tanpa pengawet, dipadukan dengan racikan bumbu rempah gurih-manis yang meresap sempurna.\n\nKeunggulan Produk:\n• Isi 10 potong tahu bumbu siap santap + bumbu terpisah agar tetap renyah\n• Kemasan food-grade higienis & rapat\n• Cocok untuk camilan keluarga, lauk nasi hangat, maupun sajian acara\n\nCatatan: Foto, harga, varian, dan deskripsi dapat diperbarui kapan saja di Admin Panel agar 100% sama dengan katalog Blibli Kedai-Q.',
       '["assets/images/tahu-bumbu-original.jpg", "assets/images/hero-tahu-bumbu.jpg"]'::JSONB,
       TRUE,
       TRUE,

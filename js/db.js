@@ -1,17 +1,23 @@
 /**
- * Dual-Mode Data Layer — Kedai-Q
- * 1. Supabase Mode (when SUPABASE_URL & SUPABASE_ANON_KEY are configured in js/config.js)
- *    Loads pinned @supabase/supabase-js@2.49.4 ESM on demand (zero memory bloat).
+ * Dual-Mode Data & Auth Layer — Kedai-Q
+ * 1. Supabase Mode (when SUPABASE_URL & SUPABASE_ANON_KEY are set in js/config.js)
+ *    - Pinned @supabase/supabase-js@2.49.4 ESM loaded on demand
+ *    - Native Google OAuth (`signInWithOAuth({ provider: 'google' })`) & Gmail Signup
+ *    - Admin Login via Username (`admin`) / Email + Password (`admin123` default, editable in settings)
+ *    - Zero-Crop Storage Uploads (Products, Store Logo, QRIS)
  * 2. Local Preview Mode (when config is blank)
- *    Uses localStorage seeded from js/seed-data.js so the storefront + admin panel
- *    (bank auto-logo, conditional QRIS, zero-crop images, WA checkout) work instantly.
+ *    - Full interactive sandbox using localStorage + SHA-256 credential hashing
  */
 import { KEDAIQ_CONFIG, isSupabaseConfigured } from './config.js';
 import { SEED_DATA } from './seed-data.js';
 
-const LOCAL_DB_KEY = 'kedaiq_local_db_v1';
-const LOCAL_ADMIN_SESSION_KEY = 'kedaiq_local_admin_session_v1';
-const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const LOCAL_DB_KEY = 'kedaiq_local_db_v2';
+const LOCAL_ADMIN_CRED_KEY = 'kedaiq_local_admin_cred_v1';
+const LOCAL_ADMIN_SESSION_KEY = 'kedaiq_local_admin_session_v2';
+const LOCAL_CUSTOMERS_KEY = 'kedaiq_local_customers_v1';
+const LOCAL_CUSTOMER_SESSION_KEY = 'kedaiq_local_customer_session_v1';
+
+const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
 
 let supabaseClient = null;
@@ -26,9 +32,46 @@ async function getSupabase() {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
+      detectSessionInUrl: true,
     },
   });
   return supabaseClient;
+}
+
+async function sha256Hex(text) {
+  const data = new TextEncoder().encode(String(text));
+  if (crypto?.subtle) {
+    const hashBuf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  // Fallback deterministic hash for non-HTTPS local preview contexts
+  let h = 2166136261;
+  for (let i = 0; i < data.length; i++) {
+    h ^= data[i];
+    h = Math.imul(h, 16777619);
+  }
+  return 'fnv-' + (h >>> 0).toString(16);
+}
+
+async function getLocalAdminCreds() {
+  try {
+    const raw = localStorage.getItem(LOCAL_ADMIN_CRED_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.username && parsed.passwordHash) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  const defaultCreds = {
+    username: 'admin',
+    email: 'admin@kedaikyu.online',
+    passwordHash: await sha256Hex('admin123'),
+  };
+  localStorage.setItem(LOCAL_ADMIN_CRED_KEY, JSON.stringify(defaultCreds));
+  return defaultCreds;
 }
 
 function readLocalDb() {
@@ -48,7 +91,7 @@ function readLocalDb() {
       };
     }
   } catch {
-    // fallback to seed
+    // fallback
   }
   const fresh = structuredClone(SEED_DATA);
   writeLocalDb(fresh);
@@ -59,6 +102,18 @@ function writeLocalDb(data) {
   localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(data));
 }
 
+function readLocalCustomers() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_CUSTOMERS_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalCustomers(list) {
+  localStorage.setItem(LOCAL_CUSTOMERS_KEY, JSON.stringify(list));
+}
+
 function makeUuid() {
   if (crypto?.randomUUID) return crypto.randomUUID();
   return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
@@ -66,6 +121,260 @@ function makeUuid() {
 
 export function getBackendMode() {
   return isSupabaseConfigured() ? 'supabase' : 'local';
+}
+
+/* ==========================================================================
+   CUSTOMER AUTHENTICATION (GOOGLE OAUTH + GMAIL SIGNUP / SIGNIN)
+   ========================================================================== */
+
+export async function getCustomerUser() {
+  const sb = await getSupabase();
+  if (!sb) {
+    try {
+      const raw = localStorage.getItem(LOCAL_CUSTOMER_SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const { data } = await sb.auth.getUser();
+  const user = data?.user;
+  if (!user) return null;
+
+  const { data: profile } = await sb
+    .from('customer_profiles')
+    .select('*')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  const googleName = user.user_metadata?.full_name || user.user_metadata?.name || '';
+  const googleAvatar = user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+
+  const merged = {
+    id: user.id,
+    email: user.email || '',
+    full_name: profile?.full_name || googleName || (user.email || '').split('@')[0],
+    avatar_url: profile?.avatar_url || googleAvatar || '',
+    phone: profile?.phone || '',
+    address: profile?.address || '',
+    provider: user.app_metadata?.provider || 'email',
+  };
+
+  if (!profile) {
+    await sb.from('customer_profiles').upsert(
+      {
+        user_id: user.id,
+        full_name: merged.full_name,
+        email: merged.email,
+        avatar_url: merged.avatar_url,
+        phone: merged.phone,
+        address: merged.address,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' }
+    );
+  }
+  return merged;
+}
+
+export async function signInWithGoogleCustomer(previewEmail = '', previewName = '') {
+  const sb = await getSupabase();
+  if (!sb) {
+    // Local preview simulation for Google Gmail account
+    const email = (previewEmail || 'pelanggan@gmail.com').trim().toLowerCase();
+    const name = (previewName || email.split('@')[0]).trim();
+    const customers = readLocalCustomers();
+    let found = customers.find((c) => c.email === email);
+    if (!found) {
+      found = {
+        id: makeUuid(),
+        email,
+        full_name: name,
+        avatar_url: '',
+        phone: '',
+        address: '',
+        provider: 'google',
+        passwordHash: '',
+      };
+      customers.push(found);
+      writeLocalCustomers(customers);
+    }
+    const sessionUser = {
+      id: found.id,
+      email: found.email,
+      full_name: found.full_name,
+      avatar_url: found.avatar_url,
+      phone: found.phone,
+      address: found.address,
+      provider: 'google',
+    };
+    localStorage.setItem(LOCAL_CUSTOMER_SESSION_KEY, JSON.stringify(sessionUser));
+    return { redirected: false, user: sessionUser };
+  }
+
+  const redirectTo = window.location.origin + window.location.pathname;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: 'select_account',
+      },
+    },
+  });
+  if (error) throw error;
+  return { redirected: true, user: null };
+}
+
+export async function signUpCustomerWithEmail({ full_name, email, password, phone = '' }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanName = String(full_name || '').trim();
+  if (!cleanEmail || !cleanEmail.includes('@')) throw new Error('Masukkan alamat email Gmail yang valid.');
+  if (String(password || '').length < 6) throw new Error('Password minimal 6 karakter.');
+
+  const sb = await getSupabase();
+  if (!sb) {
+    const customers = readLocalCustomers();
+    if (customers.some((c) => c.email === cleanEmail)) {
+      throw new Error('Email ini sudah terdaftar. Silakan masuk.');
+    }
+    const rec = {
+      id: makeUuid(),
+      email: cleanEmail,
+      full_name: cleanName || cleanEmail.split('@')[0],
+      avatar_url: '',
+      phone: String(phone || '').trim(),
+      address: '',
+      provider: 'email',
+      passwordHash: await sha256Hex(password),
+    };
+    customers.push(rec);
+    writeLocalCustomers(customers);
+    const sessionUser = {
+      id: rec.id,
+      email: rec.email,
+      full_name: rec.full_name,
+      avatar_url: '',
+      phone: rec.phone,
+      address: rec.address,
+      provider: 'email',
+    };
+    localStorage.setItem(LOCAL_CUSTOMER_SESSION_KEY, JSON.stringify(sessionUser));
+    return { user: sessionUser, needsVerification: false };
+  }
+
+  const { data, error } = await sb.auth.signUp({
+    email: cleanEmail,
+    password,
+    options: {
+      data: { full_name: cleanName },
+      emailRedirectTo: window.location.origin + window.location.pathname,
+    },
+  });
+  if (error) throw error;
+
+  if (data.user && data.session) {
+    await sb.from('customer_profiles').upsert(
+      {
+        user_id: data.user.id,
+        full_name: cleanName || cleanEmail.split('@')[0],
+        email: cleanEmail,
+        phone: String(phone || '').trim(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' }
+    );
+    return { user: await getCustomerUser(), needsVerification: false };
+  }
+  return { user: null, needsVerification: true };
+}
+
+export async function signInCustomerWithEmail(email, password) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const sb = await getSupabase();
+  if (!sb) {
+    const customers = readLocalCustomers();
+    const found = customers.find((c) => c.email === cleanEmail);
+    if (!found) throw new Error('Akun belum terdaftar. Silakan daftar atau masuk dengan Google.');
+    const hash = await sha256Hex(password);
+    if (found.passwordHash && found.passwordHash !== hash) {
+      throw new Error('Password salah.');
+    }
+    const sessionUser = {
+      id: found.id,
+      email: found.email,
+      full_name: found.full_name,
+      avatar_url: found.avatar_url || '',
+      phone: found.phone || '',
+      address: found.address || '',
+      provider: found.provider || 'email',
+    };
+    localStorage.setItem(LOCAL_CUSTOMER_SESSION_KEY, JSON.stringify(sessionUser));
+    return sessionUser;
+  }
+
+  const { error } = await sb.auth.signInWithPassword({ email: cleanEmail, password });
+  if (error) throw error;
+  return getCustomerUser();
+}
+
+export async function saveCustomerProfile(patch) {
+  const sb = await getSupabase();
+  if (!sb) {
+    const cur = await getCustomerUser();
+    if (!cur) return null;
+    const updated = { ...cur, ...patch };
+    localStorage.setItem(LOCAL_CUSTOMER_SESSION_KEY, JSON.stringify(updated));
+    const customers = readLocalCustomers().map((c) =>
+      c.id === cur.id ? { ...c, ...patch } : c
+    );
+    writeLocalCustomers(customers);
+    return updated;
+  }
+
+  const { data } = await sb.auth.getUser();
+  if (!data?.user) return null;
+  const payload = {
+    user_id: data.user.id,
+    full_name: String(patch.full_name || '').trim(),
+    email: data.user.email || '',
+    phone: String(patch.phone || '').trim(),
+    address: String(patch.address || '').trim(),
+    updated_at: new Date().toISOString(),
+  };
+  const { error } = await sb.from('customer_profiles').upsert(payload, { onConflict: 'user_id' });
+  if (error) throw error;
+  return getCustomerUser();
+}
+
+export async function signOutCustomer() {
+  const sb = await getSupabase();
+  if (!sb) {
+    localStorage.removeItem(LOCAL_CUSTOMER_SESSION_KEY);
+    return;
+  }
+  await sb.auth.signOut();
+}
+
+export async function getCustomerOrders() {
+  const sb = await getSupabase();
+  const user = await getCustomerUser();
+  if (!user) return [];
+
+  if (!sb) {
+    const db = readLocalDb();
+    return db.orders.filter((o) => o.user_id === user.id);
+  }
+
+  const { data, error } = await sb
+    .from('orders')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return data || [];
 }
 
 /* ==========================================================================
@@ -132,6 +441,7 @@ export async function getStoreBundle() {
 
 export async function createOrder(orderPayload) {
   const cleanOrder = {
+    user_id: orderPayload.user_id || null,
     order_code: orderPayload.order_code,
     customer_name: String(orderPayload.customer_name || '').trim(),
     customer_phone: String(orderPayload.customer_phone || '').trim(),
@@ -160,65 +470,177 @@ export async function createOrder(orderPayload) {
     return record;
   }
 
-  // Note: intentionally no .select() so anon users never need SELECT RLS on orders (protects PII)
+  // Intentionally no .select() so anon buyers never need SELECT RLS on orders
   const { error } = await sb.from('orders').insert(cleanOrder);
   if (error) throw error;
   return { ...cleanOrder, created_at: new Date().toISOString() };
 }
 
 /* ==========================================================================
-   ADMIN AUTHENTICATION
+   HIDDEN ADMIN AUTHENTICATION (USERNAME `admin` / PASS `admin123` + CHANGEABLE)
    ========================================================================== */
 
 export async function getAdminSession() {
   const sb = await getSupabase();
   if (!sb) {
     const raw = sessionStorage.getItem(LOCAL_ADMIN_SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const creds = await getLocalAdminCreds();
+    const parsed = JSON.parse(raw);
+    return { ...parsed, username: creds.username };
   }
 
   const { data } = await sb.auth.getUser();
   if (!data?.user) return null;
 
-  // Verify user is registered in public.admin_users
   const { data: adminRow, error } = await sb
     .from('admin_users')
-    .select('user_id, email')
+    .select('user_id, username, email')
     .eq('user_id', data.user.id)
     .maybeSingle();
 
   if (error || !adminRow) return null;
-  return { email: adminRow.email, user_id: adminRow.user_id, mode: 'supabase' };
+  return {
+    username: adminRow.username || 'admin',
+    email: adminRow.email,
+    user_id: adminRow.user_id,
+    mode: 'supabase',
+  };
 }
 
-export async function signInAdmin(email, password) {
+export async function signInAdmin(identifier, password) {
+  const idClean = String(identifier || '').trim();
+  const pwClean = String(password || '');
+  if (!idClean || !pwClean) throw new Error('Masukkan username dan password admin.');
+
   const sb = await getSupabase();
   if (!sb) {
-    if (!email || !password) throw new Error('Masukkan email dan password admin.');
-    const session = { email: email.trim(), mode: 'local' };
+    const creds = await getLocalAdminCreds();
+    const inputHash = await sha256Hex(pwClean);
+    const idMatches =
+      idClean.toLowerCase() === creds.username.toLowerCase() ||
+      idClean.toLowerCase() === (creds.email || '').toLowerCase();
+
+    if (!idMatches || inputHash !== creds.passwordHash) {
+      throw new Error('Username atau password admin salah.');
+    }
+    const session = { username: creds.username, email: creds.email, mode: 'local' };
     sessionStorage.setItem(LOCAL_ADMIN_SESSION_KEY, JSON.stringify(session));
     return session;
   }
 
+  // Resolve username -> Supabase auth email if user entered a username (no @)
+  let loginEmail = idClean;
+  if (!idClean.includes('@')) {
+    const { data: st } = await sb
+      .from('store_settings')
+      .select('admin_username, admin_auth_email')
+      .eq('id', 1)
+      .maybeSingle();
+
+    const expectedUser = (st?.admin_username || 'admin').toLowerCase();
+    if (idClean.toLowerCase() !== expectedUser) {
+      throw new Error('Username atau password admin salah.');
+    }
+    loginEmail = st?.admin_auth_email || 'admin@kedaikyu.online';
+  }
+
   const { data, error } = await sb.auth.signInWithPassword({
-    email: email.trim(),
-    password,
+    email: loginEmail,
+    password: pwClean,
   });
-  if (error) throw error;
+  if (error) throw new Error('Username atau password admin salah.');
 
   const { data: adminRow, error: adminErr } = await sb
     .from('admin_users')
-    .select('user_id, email')
+    .select('user_id, username, email')
     .eq('user_id', data.user.id)
     .maybeSingle();
 
   if (adminErr || !adminRow) {
     await sb.auth.signOut();
-    throw new Error(
-      'Akun berhasil login, tetapi belum terdaftar di tabel public.admin_users di Supabase.'
-    );
+    throw new Error('Akun ini belum terdaftar sebagai admin di public.admin_users.');
   }
-  return { email: adminRow.email, user_id: adminRow.user_id, mode: 'supabase' };
+  return {
+    username: adminRow.username || 'admin',
+    email: adminRow.email,
+    user_id: adminRow.user_id,
+    mode: 'supabase',
+  };
+}
+
+export async function signInAdminWithGoogle() {
+  const sb = await getSupabase();
+  if (!sb) {
+    throw new Error('Login Google Admin aktif setelah Supabase & Google Provider dikonfigurasi di js/config.js.');
+  }
+  const redirectTo = window.location.origin + window.location.pathname;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo, queryParams: { prompt: 'select_account' } },
+  });
+  if (error) throw error;
+}
+
+export async function updateAdminCredentials({ currentPassword, newUsername, newPassword }) {
+  const cleanUser = String(newUsername || '').trim();
+  if (cleanUser.length < 3) throw new Error('Username minimal 3 karakter.');
+  if (/\s/.test(cleanUser)) throw new Error('Username tidak boleh mengandung spasi.');
+  if (!currentPassword) throw new Error('Masukkan password saat ini untuk verifikasi.');
+  if (newPassword && newPassword.length < 6) {
+    throw new Error('Password baru minimal 6 karakter.');
+  }
+
+  const sb = await getSupabase();
+  if (!sb) {
+    const creds = await getLocalAdminCreds();
+    const curHash = await sha256Hex(currentPassword);
+    if (curHash !== creds.passwordHash) {
+      throw new Error('Password saat ini tidak cocok.');
+    }
+    const updatedCreds = {
+      ...creds,
+      username: cleanUser,
+      passwordHash: newPassword ? await sha256Hex(newPassword) : creds.passwordHash,
+    };
+    localStorage.setItem(LOCAL_ADMIN_CRED_KEY, JSON.stringify(updatedCreds));
+    const db = readLocalDb();
+    db.settings.admin_username = cleanUser;
+    writeLocalDb(db);
+    sessionStorage.setItem(
+      LOCAL_ADMIN_SESSION_KEY,
+      JSON.stringify({ username: cleanUser, email: creds.email, mode: 'local' })
+    );
+    return { username: cleanUser };
+  }
+
+  const session = await getAdminSession();
+  if (!session) throw new Error('Sesi admin tidak valid.');
+
+  // Verify current password first
+  const { error: verifyErr } = await sb.auth.signInWithPassword({
+    email: session.email,
+    password: currentPassword,
+  });
+  if (verifyErr) throw new Error('Password saat ini tidak cocok.');
+
+  if (newPassword) {
+    const { error: pwErr } = await sb.auth.updateUser({ password: newPassword });
+    if (pwErr) throw pwErr;
+  }
+
+  const { error: uErr } = await sb
+    .from('admin_users')
+    .update({ username: cleanUser })
+    .eq('user_id', session.user_id);
+  if (uErr) throw uErr;
+
+  await saveStoreSettings({
+    admin_username: cleanUser,
+    admin_auth_email: session.email,
+  });
+
+  return { username: cleanUser };
 }
 
 export async function signOutAdmin() {
@@ -489,7 +911,7 @@ export async function deleteOrder(id) {
 export async function uploadImage(file, folder = 'products') {
   if (!file) throw new Error('Pilih file gambar terlebih dahulu.');
   if (!ALLOWED_IMAGE_MIME.includes(file.type)) {
-    throw new Error('Format harus JPG, PNG, WEBP, atau GIF.');
+    throw new Error('Format harus JPG, PNG, WEBP, GIF, atau SVG.');
   }
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new Error('Ukuran gambar maksimal 5 MB.');
@@ -497,7 +919,6 @@ export async function uploadImage(file, folder = 'products') {
 
   const sb = await getSupabase();
   if (!sb) {
-    // Local preview mode: keep exact original image without cropping/resizing
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -506,7 +927,7 @@ export async function uploadImage(file, folder = 'products') {
     });
   }
 
-  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
   const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 
   const { error: uploadErr } = await sb.storage

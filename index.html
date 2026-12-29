@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kedai-Q — Tahu Bumbu Racikan Khas | kedaikyu.online</title>
   <meta name="description" content="Kedai-Q menyajikan tahu bumbu racikan khas yang gurih, segar setiap hari, dan praktis dipesan online. Bayar via Transfer Bank atau QRIS dan konfirmasi cepat ke WhatsApp.">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link id="siteFavicon" rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
   <header class="desktop-header">
     <div class="container desktop-header-inner">
       <a href="#beranda" class="brand-logo">
-        <span class="brand-mark">Q</span>
+        <span class="brand-mark" id="desktopBrandLogo">Q</span>
         <span>
           <span id="desktopBrandName">Kedai-Q</span>
           <span class="brand-sub" id="desktopBrandNiche">Kuliner • Tahu Bumbu</span>
@@ -40,11 +40,13 @@
       </nav>
 
       <div class="header-actions">
-        <a href="admin.html" class="btn btn-outline btn-sm" title="Masuk Admin Panel">Admin</a>
         <button type="button" class="icon-btn" id="desktopCartBtn" aria-label="Buka Keranjang Belanja">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span class="cart-badge is-empty" data-cart-count>0</span>
         </button>
+        <div id="desktopAccountSlot">
+          <button type="button" class="btn btn-outline btn-sm btn-pill" data-open-account>Masuk / Daftar</button>
+        </div>
         <a href="#" id="desktopWaBtn" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-pill">Chat WA</a>
       </div>
     </div>
@@ -54,13 +56,13 @@
   <header class="mobile-header" id="mobileTop">
     <div class="mobile-header-top">
       <a href="#mobileTop" class="mobile-brand">
-        <span class="mobile-brand-badge">Q</span>
+        <span class="mobile-brand-badge" id="mobileBrandLogo">Q</span>
         <span id="mobileBrandName">Kedai-Q</span>
       </a>
       <div class="mobile-header-icons">
-        <a href="admin.html" class="mobile-icon-btn" aria-label="Admin Panel" title="Admin Panel">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        </a>
+        <button type="button" class="mobile-icon-btn" data-open-account aria-label="Akun Saya" title="Masuk / Akun Saya">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </button>
         <button type="button" class="mobile-icon-btn" id="mobileCartBtn" aria-label="Buka Keranjang">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span class="cart-badge is-empty" data-cart-count>0</span>
@@ -306,7 +308,7 @@
       <div class="footer-grid">
         <div>
           <div class="brand-logo footer-brand">
-            <span class="brand-mark">Q</span>
+            <span class="brand-mark" id="footerBrandLogo">Q</span>
             <span id="footerBrandName">Kedai-Q</span>
           </div>
           <p class="footer-desc" id="footerDesc">
@@ -333,7 +335,7 @@
             <li><a href="#terlaris">Menu Terlaris</a></li>
             <li><a href="#cara-pesan">Cara Pemesanan</a></li>
             <li><a href="#" id="footerBlibliLink" target="_blank" rel="noopener">Toko Resmi di Blibli</a></li>
-            <li><a href="admin.html">Login Admin Toko</a></li>
+            <li><a href="#beranda" data-open-account>Akun &amp; Pesanan Saya</a></li>
           </ul>
         </div>
       </div>
@@ -365,11 +367,22 @@
       <span>Keranjang</span>
       <span class="cart-badge is-empty" data-cart-count>0</span>
     </button>
-    <a href="#" id="mobileBottomWa" target="_blank" rel="noopener" class="bottom-tab" data-tab="wa">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-      <span>Chat WA</span>
-    </a>
+    <button type="button" class="bottom-tab" data-open-account data-tab="account">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span id="mobileAccountLabel">Akun</span>
+    </button>
   </nav>
+
+  <!-- CUSTOMER ACCOUNT / GOOGLE & GMAIL LOGIN MODAL -->
+  <div class="overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-header">
+        <h2 id="accountModalTitle">Akun Pelanggan</h2>
+        <button type="button" class="modal-close" data-close-modal="accountOverlay" aria-label="Tutup">×</button>
+      </div>
+      <div class="checkout-body" id="accountContent"></div>
+    </div>
+  </div>
 
   <!-- PRODUCT DETAIL MODAL (PDP — ZERO-CROP GALLERY + FULL DESCRIPTION) -->
   <div class="overlay" id="pdpOverlay" role="dialog" aria-modal="true" aria-labelledby="pdpModalTitle">

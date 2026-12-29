@@ -9,6 +9,7 @@ export const SEED_DATA = {
   settings: {
     id: 1,
     store_name: 'Kedai-Q',
+    store_logo: '',
     brand_niche: 'Kuliner • Tahu Bumbu',
     tagline: 'Gurihnya Tahu Bumbu Kedai-Q, Fresh & Bikin Nagih',
     description:
@@ -30,6 +31,8 @@ export const SEED_DATA = {
     qris_notes:
       'Scan QRIS di atas melalui m-Banking atau E-Wallet (GoPay, OVO, DANA, ShopeePay, LinkAja), lalu kirim bukti bayar ke WhatsApp.',
     qris_active: false,
+    admin_username: 'admin',
+    admin_auth_email: 'admin@kedaikyu.online',
   },
   bank_accounts: [],
   categories: [

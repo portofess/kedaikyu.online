@@ -2,6 +2,8 @@ import {
   getBackendMode,
   getAdminSession,
   signInAdmin,
+  signInAdminWithGoogle,
+  updateAdminCredentials,
   signOutAdmin,
   getAdminBundle,
   saveStoreSettings,
@@ -27,12 +29,13 @@ import {
   safeUrl,
 } from './utils.js';
 
+const GOOGLE_ICON_SVG = `<svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+
 const state = {
   session: null,
   mode: getBackendMode(),
-  activeTab: 'payments', // payments | products | categories | orders | settings
+  activeTab: 'payments',
   data: null,
-  // Bank editor state
   bankForm: {
     id: null,
     bank_code: '',
@@ -40,7 +43,6 @@ const state = {
     account_holder: '',
     is_active: true,
   },
-  // Product editor state
   editingProductId: null,
   productDraftImages: [],
 };
@@ -64,47 +66,54 @@ async function init() {
 async function loadAndRenderDashboard() {
   state.data = await getAdminBundle();
   state.mode = state.data.mode;
+  const fav = document.getElementById('adminFavicon');
+  if (fav && safeUrl(state.data.settings?.store_logo)) {
+    fav.href = safeUrl(state.data.settings.store_logo);
+  }
   renderAdminShell();
 }
 
 /* ==========================================================================
-   LOGIN SCREEN
+   HIDDEN ADMIN LOGIN SCREEN (Default: admin / admin123, editable in Settings)
    ========================================================================== */
 
 function renderLogin(errorMsg = '') {
-  const isLocal = getBackendMode() === 'local';
+  const isSupabase = getBackendMode() === 'supabase';
   root.innerHTML = `
     <div class="admin-login-wrap">
       <div class="admin-login-card">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
           <span style="width:40px;height:40px;border-radius:12px;background:var(--brand-gradient);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;">Q</span>
           <div>
-            <div style="font-size:19px;font-weight:900;">Admin Kedai-Q</div>
-            <div style="font-size:12px;color:var(--ink-muted);">kedaikyu.online • Kelola Toko &amp; Pembayaran</div>
+            <div style="font-size:19px;font-weight:900;">Portal Admin Kedai-Q</div>
+            <div style="font-size:12px;color:var(--ink-muted);">Akses khusus pengelola toko • kedaikyu.online</div>
           </div>
         </div>
 
-        ${
-          isLocal
-            ? `<div class="alert-banner" style="margin-bottom:16px;">
-                <div><strong>Mode Preview Lokal:</strong> Kredensial Supabase di <code>js/config.js</code> belum diisi. Klik Masuk untuk langsung uji coba fitur Bank Berlogo, Upload QRIS, &amp; Produk secara lokal.</div>
-              </div>`
-            : ''
-        }
+        ${errorMsg ? `<div class="alert-banner" style="background:var(--danger-bg);border-color:#FCA5A5;color:var(--danger);margin-bottom:14px;">${escapeHtml(errorMsg)}</div>` : ''}
 
-        ${errorMsg ? `<div class="alert-banner" style="background:var(--danger-bg);border-color:#FCA5A5;color:var(--danger);">${escapeHtml(errorMsg)}</div>` : ''}
-
-        <form id="adminLoginForm">
+        <form id="adminLoginForm" autocomplete="off">
           <div class="form-group">
-            <label class="form-label" for="loginEmail">Email Admin</label>
-            <input class="form-input" id="loginEmail" type="email" required value="${isLocal ? 'petanikota76@gmail.com' : ''}" placeholder="petanikota76@gmail.com">
+            <label class="form-label" for="loginIdentifier">Username atau Email Admin</label>
+            <input class="form-input" id="loginIdentifier" type="text" required placeholder="Masukkan username admin" autocomplete="username">
           </div>
           <div class="form-group">
             <label class="form-label" for="loginPassword">Password</label>
-            <input class="form-input" id="loginPassword" type="password" required value="${isLocal ? 'admin123' : ''}" placeholder="Masukkan password admin">
+            <input class="form-input" id="loginPassword" type="password" required placeholder="Masukkan password" autocomplete="current-password">
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;min-height:46px;margin-top:6px;">Masuk Admin Panel</button>
         </form>
+
+        ${
+          isSupabase
+            ? `<div style="margin-top:12px;">
+                <button type="button" id="adminGoogleLoginBtn" class="btn btn-google" style="width:100%;min-height:44px;">
+                  ${GOOGLE_ICON_SVG}
+                  <span>Masuk Admin dengan Google</span>
+                </button>
+              </div>`
+            : ''
+        }
 
         <div style="text-align:center;margin-top:16px;">
           <a href="index.html" style="font-size:13px;font-weight:700;color:var(--brand-orange);">← Kembali ke Halaman Toko</a>
@@ -115,13 +124,21 @@ function renderLogin(errorMsg = '') {
 
   document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = document.getElementById('loginEmail').value;
+    const identifier = document.getElementById('loginIdentifier').value;
     const password = document.getElementById('loginPassword').value;
     try {
-      state.session = await signInAdmin(email, password);
+      state.session = await signInAdmin(identifier, password);
       await loadAndRenderDashboard();
     } catch (err) {
-      renderLogin(err.message || 'Login gagal. Periksa email & password.');
+      renderLogin(err.message || 'Username atau password salah.');
+    }
+  });
+
+  document.getElementById('adminGoogleLoginBtn')?.addEventListener('click', async () => {
+    try {
+      await signInAdminWithGoogle();
+    } catch (err) {
+      renderLogin(err.message || 'Gagal login Google Admin.');
     }
   });
 }
@@ -134,13 +151,18 @@ function renderAdminShell() {
   const { settings, bank_accounts, products, orders } = state.data;
   const activeBanksCount = bank_accounts.filter((b) => b.is_active).length;
   const qrisVisible = Boolean(settings.qris_active && settings.qris_image);
+  const logoSrc = safeUrl(settings.store_logo);
 
   root.innerHTML = `
     <div class="admin-shell">
       <header class="admin-topbar">
         <div class="admin-topbar-brand">
-          <span style="width:30px;height:30px;border-radius:8px;background:var(--brand-gradient);display:inline-flex;align-items:center;justify-content:center;font-weight:900;">Q</span>
-          <span>Admin Kedai-Q</span>
+          ${
+            logoSrc
+              ? `<span style="background:#fff;border-radius:8px;padding:2px 6px;height:32px;display:inline-flex;align-items:center;"><img src="${escapeHtml(logoSrc)}" alt="Logo" style="height:26px;width:auto;object-fit:contain;"></span>`
+              : `<span style="width:30px;height:30px;border-radius:8px;background:var(--brand-gradient);display:inline-flex;align-items:center;justify-content:center;font-weight:900;">Q</span>`
+          }
+          <span>Admin ${escapeHtml(settings.store_name || 'Kedai-Q')}</span>
           <span class="admin-mode-pill ${state.mode === 'supabase' ? 'is-live' : ''}">
             ${state.mode === 'supabase' ? 'Supabase Live' : 'Mode Preview Lokal'}
           </span>
@@ -155,7 +177,7 @@ function renderAdminShell() {
         ${
           state.mode === 'local'
             ? `<div class="alert-banner">
-                <div><strong>Info Supabase:</strong> Saat ini data disimpan di browser (Preview Lokal). Untuk sinkron ke database online, isi <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> di <code>js/config.js</code> dan jalankan <code>supabase/schema.sql</code>.</div>
+                <div><strong>Info Supabase:</strong> Saat ini data berjalan di Mode Preview Lokal. Isi <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> di <code>js/config.js</code> dan jalankan <code>supabase/schema.sql</code> untuk database &amp; Google OAuth online.</div>
                 <button type="button" class="btn btn-outline btn-sm" id="resetLocalBtn">Reset Demo Lokal</button>
               </div>`
             : ''
@@ -193,7 +215,7 @@ function renderAdminShell() {
           <button type="button" class="admin-tab-btn ${state.activeTab === 'products' ? 'is-active' : ''}" data-tab="products">🍲 Produk &amp; Katalog (${products.length})</button>
           <button type="button" class="admin-tab-btn ${state.activeTab === 'categories' ? 'is-active' : ''}" data-tab="categories">🏷️ Kategori</button>
           <button type="button" class="admin-tab-btn ${state.activeTab === 'orders' ? 'is-active' : ''}" data-tab="orders">📦 Pesanan (${orders.length})</button>
-          <button type="button" class="admin-tab-btn ${state.activeTab === 'settings' ? 'is-active' : ''}" data-tab="settings">⚙️ Pengaturan Toko</button>
+          <button type="button" class="admin-tab-btn ${state.activeTab === 'settings' ? 'is-active' : ''}" data-tab="settings">⚙️ Pengaturan, Logo &amp; Akun Admin</button>
         </nav>
 
         <div id="adminTabContent"></div>
@@ -264,7 +286,6 @@ function renderPaymentsTab(container) {
 
   container.innerHTML = `
     <div class="two-col">
-      <!-- PANEL A: REKENING BANK DENGAN LOGO OTOMATIS -->
       <div class="panel-card">
         <h2 class="panel-title">1. Rekening Transfer Bank</h2>
         <p class="panel-sub">
@@ -350,7 +371,6 @@ function renderPaymentsTab(container) {
         }
       </div>
 
-      <!-- PANEL B: UPLOAD QRIS KONDISIONAL -->
       <div class="panel-card">
         <h2 class="panel-title">2. Pembayaran QRIS</h2>
         <p class="panel-sub">
@@ -404,7 +424,6 @@ function renderPaymentsTab(container) {
     </div>
   `;
 
-  // Bank picker instant auto-logo reveal
   document.getElementById('bankSelect').addEventListener('change', (e) => {
     state.bankForm.bank_code = e.target.value;
     renderPaymentsTab(container);
@@ -482,7 +501,6 @@ function renderPaymentsTab(container) {
     });
   });
 
-  // QRIS form upload & save
   document.getElementById('qrisForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const saveBtn = document.getElementById('saveQrisBtn');
@@ -496,7 +514,7 @@ function renderPaymentsTab(container) {
 
       if (file) {
         qrisUrl = await uploadImage(file, 'qris');
-        autoActivate = true; // Auto-visible right after upload
+        autoActivate = true;
       }
 
       await saveStoreSettings({
@@ -528,7 +546,7 @@ function renderPaymentsTab(container) {
 }
 
 /* ==========================================================================
-   TAB 2: PRODUK & KATALOG (ZERO-CROP MULTI-IMAGE + DESKRIPSI BLIBLI PENUH)
+   TAB 2: PRODUK & KATALOG (FULL CRUD + MULTI-IMAGE ZERO-CROP)
    ========================================================================== */
 
 function renderProductsTab(container) {
@@ -963,15 +981,77 @@ function renderOrdersTab(container) {
 }
 
 /* ==========================================================================
-   TAB 5: PENGATURAN TOKO
+   TAB 5: PENGATURAN TOKO, UPLOAD LOGO OTOMATIS & GANTI USERNAME/PASSWORD ADMIN
    ========================================================================== */
 
 function renderSettingsTab(container) {
   const s = state.data.settings;
+  const logoSrc = safeUrl(s.store_logo);
+  const currentUsername = state.session?.username || s.admin_username || 'admin';
+
   container.innerHTML = `
+    <div class="two-col">
+      <!-- UPLOAD / GANTI FOTO LOGO TOKO -->
+      <div class="panel-card">
+        <h2 class="panel-title">Logo Toko (Otomatis Update di Toko)</h2>
+        <p class="panel-sub">Upload logo Kedai-Q (PNG/JPG/WEBP/SVG, tanpa crop). Otomatis tampil di Header Desktop, Header Mobile, Footer, dan Favicon browser.</p>
+
+        <div class="logo-preview-box">
+          <div class="logo-preview-thumb">
+            ${
+              logoSrc
+                ? `<img src="${escapeHtml(logoSrc)}" alt="Logo Toko">`
+                : `<span style="width:36px;height:36px;border-radius:10px;background:var(--brand-gradient);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;">Q</span>`
+            }
+          </div>
+          <div style="flex:1;min-width:160px;">
+            <strong style="font-size:13.5px;display:block;">${logoSrc ? 'Logo Custom Aktif' : 'Menggunakan Ikon Default (Q)'}</strong>
+            <span style="font-size:12px;color:var(--ink-muted);">Rasio asli dipertahankan tanpa crop.</span>
+          </div>
+        </div>
+
+        <form id="logoUploadForm">
+          <div class="form-group">
+            <label class="form-label" for="storeLogoFile">Pilih File Foto Logo</label>
+            <input class="form-input" id="storeLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" required>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" id="uploadLogoBtn">Upload &amp; Pasang Logo</button>
+            ${logoSrc ? `<button type="button" class="btn btn-danger" id="resetLogoBtn">Hapus Logo (Pakai Default)</button>` : ''}
+          </div>
+        </form>
+      </div>
+
+      <!-- GANTI USERNAME & PASSWORD ADMIN -->
+      <div class="panel-card">
+        <h2 class="panel-title">Ganti Username &amp; Password Admin</h2>
+        <p class="panel-sub">Halaman login admin disembunyikan dari tampilan pembeli (akses langsung via <code>/admin.html</code>). Anda dapat mengganti username dan password kapan saja di sini.</p>
+
+        <form id="adminCredsForm">
+          <div class="form-group">
+            <label class="form-label" for="credUsername">Username Admin *</label>
+            <input class="form-input" id="credUsername" required minlength="3" value="${escapeHtml(currentUsername)}" placeholder="admin">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="credCurPass">Password Saat Ini *</label>
+            <input class="form-input" id="credCurPass" type="password" required placeholder="Masukkan password saat ini">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="credNewPass">Password Baru (kosongkan jika tidak diubah)</label>
+            <input class="form-input" id="credNewPass" type="password" minlength="6" placeholder="Minimal 6 karakter">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="credConfirmPass">Konfirmasi Password Baru</label>
+            <input class="form-input" id="credConfirmPass" type="password" minlength="6" placeholder="Ulangi password baru">
+          </div>
+          <button type="submit" class="btn btn-dark" id="saveCredsBtn">Simpan Akun Admin</button>
+        </form>
+      </div>
+    </div>
+
     <div class="panel-card">
       <h2 class="panel-title">Pengaturan Profil &amp; Tampilan Toko</h2>
-      <p class="panel-sub">Perbarui identitas brand, nomor WhatsApp konfirmasi, email, dan teks hero.</p>
+      <p class="panel-sub">Perbarui identitas brand, nomor WhatsApp konfirmasi, email, tautan Blibli, dan teks hero.</p>
 
       <form id="storeSettingsForm" class="form-grid">
         <div class="form-group">
@@ -1029,6 +1109,70 @@ function renderSettingsTab(container) {
     </div>
   `;
 
+  // Logo Upload handler
+  document.getElementById('logoUploadForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const file = document.getElementById('storeLogoFile').files[0];
+    if (!file) return;
+    const btn = document.getElementById('uploadLogoBtn');
+    btn.disabled = true;
+    btn.textContent = 'Mengunggah logo...';
+    try {
+      const logoUrl = await uploadImage(file, 'logos');
+      await saveStoreSettings({ store_logo: logoUrl });
+      await loadAndRenderDashboard();
+      showToast('Logo toko berhasil diperbarui & langsung tampil di toko!', 'success');
+    } catch (err) {
+      showToast('Gagal upload logo: ' + err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'Upload & Pasang Logo';
+    }
+  });
+
+  document.getElementById('resetLogoBtn')?.addEventListener('click', async () => {
+    if (!confirm('Hapus logo custom dan kembali ke ikon Q default?')) return;
+    try {
+      await saveStoreSettings({ store_logo: '' });
+      await loadAndRenderDashboard();
+      showToast('Logo dikembalikan ke default.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  // Change Admin Username & Password handler
+  document.getElementById('adminCredsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const newUsername = document.getElementById('credUsername').value.trim();
+    const currentPassword = document.getElementById('credCurPass').value;
+    const newPassword = document.getElementById('credNewPass').value;
+    const confirmPassword = document.getElementById('credConfirmPass').value;
+
+    if (newPassword && newPassword !== confirmPassword) {
+      showToast('Konfirmasi password baru tidak sama.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('saveCredsBtn');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan...';
+    try {
+      const res = await updateAdminCredentials({
+        currentPassword,
+        newUsername,
+        newPassword,
+      });
+      state.session.username = res.username;
+      await loadAndRenderDashboard();
+      showToast('Username/password admin berhasil diperbarui!', 'success');
+    } catch (err) {
+      showToast(err.message || 'Gagal mengganti kredensial admin.', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Simpan Akun Admin';
+    }
+  });
+
+  // Store Settings handler
   document.getElementById('storeSettingsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('saveSettingsBtn');
