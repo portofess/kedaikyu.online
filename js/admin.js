@@ -35,6 +35,7 @@ const state = {
   session: null,
   mode: getBackendMode(),
   activeTab: 'visual', // visual | payments | orders | settings
+  visualPage: 'home',  // home | menu | bestsellers | how-to | contact
   data: null,
   // Inspector sidebar state: { kind, id? } | null
   // kind: 'logo' | 'text' | 'hero-image' | 'product' | 'category' | 'testimonial' | 'contact'
@@ -217,62 +218,114 @@ function isSelected(kind, id = '') {
 }
 
 function renderVisualEditor(host) {
-  const { settings, categories, products, testimonials } = state.data;
+  const { settings, categories, products, testimonials, bank_accounts } = state.data;
   const s = settings;
+  const vp = state.visualPage || 'home';
   const logoSrc = safeUrl(s.store_logo);
   const heroSrc = safeUrl(s.hero_image, 'assets/images/hero-tahu-bumbu.jpg');
   const [lineTop, lineBottom] = splitTwoToneTitle(s.hero_title);
-  const best = products.filter((p) => p.is_bestseller).slice(0, 3);
+  const best = products.filter((p) => p.is_bestseller);
   const hasSidebar = Boolean(state.inspector);
 
-  host.innerHTML = `
-    <div class="visual-workspace ${hasSidebar ? 'has-sidebar' : ''}" id="visualWorkspace" style="background:transparent;">
-      <div class="page-bg-shapes" aria-hidden="true">
-        <span class="bg-shape bg-shape-1"></span>
-        <span class="bg-shape bg-shape-2"></span>
-        <span class="bg-shape bg-shape-3"></span>
-        <span class="bg-shape bg-shape-4"></span>
-        <span class="bg-shape bg-shape-5"></span>
-        <span class="bg-shape bg-shape-6"></span>
-      </div>
-      <div class="visual-hint-bar">
-        <span>✏️ <strong>Mode Edit Visual:</strong> Klik teks, logo, gambar, atau kartu menu untuk mengedit di panel kanan. Klik <strong>+</strong> untuk menambah konten baru.</span>
-        ${state.mode === 'local' ? `<button type="button" class="btn btn-outline btn-sm" id="resetLocalBtn">Reset Demo</button>` : ''}
-      </div>
+  const navDefs = [
+    ['home', 'Beranda'],
+    ['menu', 'Produk'],
+    ['bestsellers', 'Terlaris'],
+    ['how-to', 'Cara Pesan'],
+    ['contact', 'Kontak'],
+  ];
 
-      <!-- ANNOUNCEMENT BAR -->
-      <div class="announcement-bar ve-editable ${isSelected('text', 'announcement_text') ? 'is-selected' : ''}" data-edit-text="announcement_text" data-edit-label="Teks Bar Pengumuman Atas">
-        <span class="ve-tag">Edit Teks</span>
-        <span class="announcement-dot"></span>
-        <span>${escapeHtml(s.announcement_text)}</span>
-      </div>
+  const renderCategoryCards = () => `
+    ${categories
+      .map((c) => {
+        const img = safeUrl(c.image, 'assets/images/tahu-bumbu-original.jpg');
+        const count = products.filter((p) => p.category_id === c.id).length;
+        return `
+          <button type="button" class="category-card ve-editable ${isSelected('category', c.id) ? 'is-selected' : ''}" data-edit-category="${escapeHtml(c.id)}">
+            <span class="ve-tag">Edit / Hapus</span>
+            <div class="category-card-img no-crop-frame"><img src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}"></div>
+            <div class="category-card-body">
+              <span class="category-card-title">${escapeHtml(c.name)}</span>
+              <span class="cat-count-pill tabular-nums">${count} produk</span>
+            </div>
+          </button>
+        `;
+      })
+      .join('')}
+    <button type="button" class="ve-add-tile ve-add-tile-sm" data-ve-add="category">
+      <span class="ve-add-plus">+</span>
+      <span>Tambah Kategori</span>
+    </button>
+  `;
 
-      <!-- HEADER -->
-      <header class="desktop-header" style="display:block;">
-        <div class="container desktop-header-inner">
-          <div class="brand-logo ve-editable ${isSelected('logo') ? 'is-selected' : ''}" data-open-inspector="logo" title="Klik untuk ganti logo">
-            <span class="ve-tag">Ganti Logo</span>
-            <span class="brand-mark ${logoSrc ? 'has-logo' : ''}">
-              ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="Logo">` : escapeHtml((s.store_name || 'Q').charAt(0).toUpperCase())}
-            </span>
+  const renderProductCard = (p) => {
+    const img = safeUrl((p.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg');
+    const disc = calcDiscountPercent(p.price, p.original_price);
+    return `
+      <article class="product-card ve-editable ${isSelected('product', p.id) ? 'is-selected' : ''}" data-edit-product="${escapeHtml(p.id)}">
+        <span class="ve-tag">Edit / Hapus</span>
+        <div class="product-card-media no-crop-frame">
+          <div class="badge-stack">
+            ${p.is_bestseller ? `<span class="badge badge-discount">TERLARIS</span>` : ''}
+            ${!p.is_bestseller && p.is_new ? `<span class="badge badge-bestseller">BARU</span>` : ''}
+            ${disc > 0 ? `<span class="badge" style="background:#FFF0EE;color:var(--brand-red);">-${disc}%</span>` : ''}
+            ${p.is_active === false ? `<span class="badge badge-new">NONAKTIF</span>` : ''}
           </div>
-          <nav class="desktop-nav" style="opacity:0.88;">
-            <a href="javascript:void(0)" class="is-active">Beranda</a>
-            <a href="javascript:void(0)">Produk</a>
-            <a href="javascript:void(0)">Terlaris</a>
-            <a href="javascript:void(0)">Cara Pesan</a>
-            <a href="javascript:void(0)">Kontak</a>
-          </nav>
-          <div class="header-actions">
-            <span class="btn btn-primary btn-sm btn-pill ve-editable ${isSelected('contact') ? 'is-selected' : ''}" data-open-inspector="contact">
-              <span class="ve-tag">Edit WA</span>
-              Chat WA
-            </span>
+          <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}">
+        </div>
+        <h3 class="product-card-title">${escapeHtml(p.name)}</h3>
+        <p class="product-card-sub">${escapeHtml(p.short_desc || p.description)}</p>
+        <div class="product-card-footer">
+          <div>
+            <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
+            ${p.original_price && p.original_price > p.price ? `<span class="price-old tabular-nums" style="display:block;">${formatRupiah(p.original_price)}</span>` : ''}
+          </div>
+          <span class="add-circle-btn" aria-hidden="true">+</span>
+        </div>
+      </article>
+    `;
+  };
+
+  const renderTestimonialsBand = () => `
+    <section class="section">
+      <div class="container">
+        <div class="band-red">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Testimoni Pelanggan (${testimonials.length})</h2>
+              <p class="section-sub">Klik ulasan untuk edit/hapus • klik + untuk tambah testimoni</p>
+            </div>
+          </div>
+          <div class="testimonial-grid">
+            ${testimonials
+              .map(
+                (t) => `
+                  <article class="testimonial-card ve-editable ${isSelected('testimonial', t.id) ? 'is-selected' : ''}" data-edit-testimonial="${escapeHtml(t.id)}">
+                    <span class="ve-tag">Edit / Hapus</span>
+                    <div class="testimonial-stars">${'★'.repeat(Math.min(5, Math.max(1, Number(t.rating) || 5)))}</div>
+                    <p class="testimonial-text">"${escapeHtml(t.comment)}"</p>
+                    <div class="testimonial-author">
+                      <strong>${escapeHtml(t.customer_name)}</strong>
+                      <span class="testimonial-source">${escapeHtml(t.source || 'Pelanggan')}</span>
+                    </div>
+                  </article>
+                `
+              )
+              .join('')}
+            <button type="button" class="ve-add-tile ve-add-tile-sm" data-ve-add="testimonial">
+              <span class="ve-add-plus">+</span>
+              <span>Tambah Testimoni</span>
+            </button>
           </div>
         </div>
-      </header>
+      </div>
+    </section>
+  `;
 
-      <!-- HERO SECTION -->
+  let pageBodyHtml = '';
+
+  if (vp === 'home') {
+    pageBodyHtml = `
       <section class="hero-section" style="display:block;">
         <div class="container hero-grid">
           <div>
@@ -280,31 +333,25 @@ function renderVisualEditor(host) {
               <span class="ve-tag">Edit Teks</span>
               ${escapeHtml(s.hero_eyebrow)}
             </span>
-
             <h1 class="hero-title ve-editable ${isSelected('text', 'hero_title') ? 'is-selected' : ''}" data-edit-text="hero_title" data-edit-label="Judul Utama Hero (pisahkan baris dengan Enter atau | untuk hitam & oranye)">
               <span class="ve-tag">Edit Judul</span>
               <span class="hero-line-top">${escapeHtml(lineTop)}</span>
               ${lineBottom ? `<span class="hero-line-bottom">${escapeHtml(lineBottom)}</span>` : ''}
             </h1>
-
             <p class="hero-subtitle ve-editable ${isSelected('text', 'hero_subtitle') ? 'is-selected' : ''}" data-edit-text="hero_subtitle" data-edit-label="Subjudul Hero">
               <span class="ve-tag">Edit Teks</span>
               ${escapeHtml(s.hero_subtitle)}
             </p>
-
             <div class="hero-cta-row">
-              <span class="btn btn-primary btn-pill">Pesan Sekarang →</span>
-              <span class="btn btn-outline btn-pill">Menu Terlaris</span>
+              <button type="button" class="btn btn-primary btn-pill" data-ve-page="menu">Pesan Sekarang →</button>
+              <button type="button" class="btn btn-outline btn-pill" data-ve-page="bestsellers">Menu Terlaris</button>
             </div>
           </div>
-
           <div class="hero-visual-stage">
             <div class="hero-arch" aria-hidden="true"></div>
             <div class="hero-main-card ve-editable ${isSelected('hero-image') ? 'is-selected' : ''}" data-open-inspector="hero-image">
               <span class="ve-tag">Ganti Foto Hero</span>
-              <div class="no-crop-frame">
-                <img src="${escapeHtml(heroSrc)}" alt="Hero Tahu Bumbu">
-              </div>
+              <div class="no-crop-frame"><img src="${escapeHtml(heroSrc)}" alt="Hero Tahu Bumbu"></div>
             </div>
             ${products
               .slice(0, 3)
@@ -325,8 +372,7 @@ function renderVisualEditor(host) {
         </div>
       </section>
 
-      <!-- KATEGORI MENU (RED BAND + AUTO-EXPANDING GRID + "+" BUTTON) -->
-      <section class="section" style="padding-top:24px;">
+      <section class="section" style="padding-top:16px;">
         <div class="container">
           <div class="band-red">
             <div class="section-header">
@@ -335,144 +381,305 @@ function renderVisualEditor(host) {
                 <p class="section-sub">Klik kartu kategori untuk edit/hapus • klik + untuk tambah kategori</p>
               </div>
             </div>
-            <div class="category-grid">
-            ${categories
-              .map((c) => {
-                const img = safeUrl(c.image, 'assets/images/tahu-bumbu-original.jpg');
-                const count = products.filter((p) => p.category_id === c.id).length;
-                return `
-                  <button type="button" class="category-card ve-editable ${isSelected('category', c.id) ? 'is-selected' : ''}" data-edit-category="${escapeHtml(c.id)}">
-                    <span class="ve-tag">Edit / Hapus</span>
-                    <div class="category-card-img no-crop-frame"><img src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}"></div>
-                    <div class="category-card-body">
-                      <span class="category-card-title">${escapeHtml(c.name)}</span>
-                      <span class="cat-count-pill tabular-nums">${count} menu</span>
-                    </div>
-                  </button>
-                `;
-              })
-              .join('')}
-            <button type="button" class="ve-add-tile ve-add-tile-sm" id="veAddCategoryBtn">
-              <span class="ve-add-plus">+</span>
-              <span>Tambah Kategori</span>
-            </button>
-          </div>
+            <div class="category-grid">${renderCategoryCards()}</div>
           </div>
         </div>
       </section>
 
-      <!-- MENU PRODUK (WHITE ROW + AUTO-EXPANDING GRID + "+" BUTTON) -->
+      <section class="section" style="padding-top:16px;">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Produk <span style="color:var(--brand-orange);">Kedai-Q</span> Pilihan (Baris Merah)</h2>
+              <p class="section-sub">4 produk pertama otomatis tampil merah di Beranda • klik produk untuk edit</p>
+            </div>
+            <button type="button" class="section-link" style="background:none;border:none;" data-ve-page="menu">Kelola Semua Produk →</button>
+          </div>
+          <div class="product-grid product-grid-red">
+            ${products.slice(0, 4).map(renderProductCard).join('')}
+          </div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top:12px;">
+        <div class="container">
+          <div class="band-red band-red-warm">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Produk Terlaris (${best.length})</h2>
+                <p class="section-sub">Otomatis terisi dari produk yang dicentang "Terlaris"</p>
+              </div>
+              <button type="button" class="section-link" style="cursor:pointer;" data-ve-page="bestsellers">Buka Halaman Terlaris →</button>
+            </div>
+            <div class="bestseller-grid">
+              ${best
+                .slice(0, 3)
+                .map((p) => {
+                  const img = safeUrl((p.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg');
+                  return `
+                    <article class="bestseller-card ve-editable ${isSelected('product', p.id) ? 'is-selected' : ''}" data-edit-product="${escapeHtml(p.id)}">
+                      <span class="ve-tag">Edit</span>
+                      <div class="bestseller-media no-crop-frame"><img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}"></div>
+                      <div class="bestseller-body">
+                        <h3>${escapeHtml(p.name)}</h3>
+                        <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
+                        <p class="bestseller-desc">${escapeHtml(p.short_desc || p.description)}</p>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      ${renderTestimonialsBand()}
+    `;
+  } else if (vp === 'menu') {
+    pageBodyHtml = `
+      <section class="page-intro">
+        <div class="container">
+          <span class="page-intro-eyebrow">EDIT HALAMAN PRODUK</span>
+          <h1>Kelola Banner, Kategori &amp; <span>Daftar Produk</span></h1>
+          <p>Klik kategori bulat atau kartu produk untuk edit/upload foto/hapus. Klik tombol <strong>+</strong> untuk menambah item baru — web otomatis memanjang.</p>
+        </div>
+      </section>
+
+      <section class="section" style="padding:18px 0 8px;">
+        <div class="container">
+          <div class="band-red circle-cat-band">
+            <div class="circle-cat-head">
+              <h2>Kategori Produk (${categories.length})</h2>
+              <span>Klik kategori untuk edit / hapus</span>
+            </div>
+            <div class="circle-cat-row" style="align-items:flex-start;">
+              ${categories
+                .map((c) => {
+                  const img = safeUrl(c.image, 'assets/images/tahu-bumbu-original.jpg');
+                  return `
+                    <button type="button" class="circle-cat-item ve-editable ${isSelected('category', c.id) ? 'is-selected' : ''}" data-edit-category="${escapeHtml(c.id)}">
+                      <span class="ve-tag">Edit</span>
+                      <span class="circle-cat-ring"><img src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}"></span>
+                      <span class="circle-cat-label">${escapeHtml(c.name)}</span>
+                    </button>
+                  `;
+                })
+                .join('')}
+              <button type="button" class="circle-cat-item" data-ve-add="category">
+                <span class="circle-cat-ring" style="background:rgba(255,255,255,0.22);border:2px dashed #FFF;color:#FFF;font-size:28px;font-weight:500;">+</span>
+                <span class="circle-cat-label" style="color:#FFF;">Tambah</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="section">
         <div class="container">
           <div class="section-header">
             <div>
-              <h2 class="section-title">Katalog Menu Produk (${products.length})</h2>
-              <p class="section-sub">Klik produk untuk edit/upload foto/hapus • web otomatis memanjang saat menu bertambah</p>
+              <h2 class="section-title">Daftar <span style="color:var(--brand-red);">Produk</span> (${products.length})</h2>
+              <p class="section-sub">Semua kartu di halaman Produk tampil putih bersih • klik kartu untuk edit / hapus</p>
             </div>
           </div>
           <div class="product-grid product-grid-white">
-            ${products
-              .map((p) => {
-                const img = safeUrl((p.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg');
-                const disc = calcDiscountPercent(p.price, p.original_price);
-                return `
-                  <article class="product-card ve-editable ${isSelected('product', p.id) ? 'is-selected' : ''}" data-edit-product="${escapeHtml(p.id)}">
-                    <span class="ve-tag">Edit / Hapus</span>
-                    <div class="product-card-media no-crop-frame">
-                      <div class="badge-stack">
-                        ${p.is_bestseller ? `<span class="badge badge-discount">TERLARIS</span>` : ''}
-                        ${!p.is_bestseller && p.is_new ? `<span class="badge badge-bestseller">BARU</span>` : ''}
-                        ${disc > 0 ? `<span class="badge" style="background:#FFF0EE;color:var(--brand-red);">-${disc}%</span>` : ''}
-                        ${p.is_active === false ? `<span class="badge badge-new">NONAKTIF</span>` : ''}
-                      </div>
-                      <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}">
-                    </div>
-                    <h3 class="product-card-title">${escapeHtml(p.name)}</h3>
-                    <p class="product-card-sub">${escapeHtml(p.short_desc || p.description)}</p>
-                    <div class="product-card-footer">
-                      <div>
-                        <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
-                        ${p.original_price && p.original_price > p.price ? `<span class="price-old tabular-nums" style="display:block;">${formatRupiah(p.original_price)}</span>` : ''}
-                      </div>
-                      <span class="add-circle-btn" aria-hidden="true">+</span>
-                    </div>
-                  </article>
-                `;
-              })
-              .join('')}
-            <button type="button" class="ve-add-tile" id="veAddProductBtn">
+            ${products.map(renderProductCard).join('')}
+            <button type="button" class="ve-add-tile" data-ve-add="product">
               <span class="ve-add-plus">+</span>
-              <span>Tambah Menu Produk</span>
+              <span>Tambah Produk Baru</span>
               <span style="font-size:11.5px;font-weight:500;color:var(--ink-muted);text-align:center;">Upload foto, harga, varian &amp; deskripsi</span>
             </button>
           </div>
         </div>
       </section>
-
-      <!-- BEST SELLERS PREVIEW -->
-      <section class="section">
+    `;
+  } else if (vp === 'bestsellers') {
+    pageBodyHtml = `
+      <section class="page-intro">
         <div class="container">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Menu Terlaris (${best.length})</h2>
-              <p class="section-sub">Otomatis terisi dari produk yang dicentang "Menu Terlaris"</p>
-            </div>
-          </div>
-          <div class="bestseller-grid">
-            ${best
-              .map((p) => {
-                const img = safeUrl((p.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg');
-                return `
-                  <article class="bestseller-card ve-editable ${isSelected('product', p.id) ? 'is-selected' : ''}" data-edit-product="${escapeHtml(p.id)}">
-                    <span class="ve-tag">Edit</span>
-                    <div class="bestseller-media no-crop-frame"><img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}"></div>
-                    <div class="bestseller-body">
-                      <h3>${escapeHtml(p.name)}</h3>
-                      <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
-                      <p class="bestseller-desc">${escapeHtml(p.short_desc || p.description)}</p>
-                    </div>
-                  </article>
-                `;
-              })
-              .join('')}
-          </div>
+          <span class="page-intro-eyebrow">EDIT HALAMAN TERLARIS</span>
+          <h1>Produk Terlaris <span>Kedai-Q</span></h1>
+          <p>Klik kartu untuk mengedit atau menonaktifkan centang "Terlaris". Klik tombol <strong>+</strong> untuk menambah produk terlaris baru.</p>
         </div>
       </section>
 
-      <!-- TESTIMONI (RED BAND + AUTO-EXPANDING GRID + "+" BUTTON) -->
       <section class="section">
         <div class="container">
           <div class="band-red">
             <div class="section-header">
               <div>
-                <h2 class="section-title">Testimoni Pelanggan (${testimonials.length})</h2>
-                <p class="section-sub">Klik ulasan untuk edit/hapus • klik + untuk tambah testimoni</p>
+                <h2 class="section-title">Daftar Produk Terlaris (${best.length})</h2>
+                <p class="section-sub">Produk yang dicentang "Terlaris" otomatis muncul di halaman ini</p>
               </div>
             </div>
-            <div class="testimonial-grid">
-            ${testimonials
-              .map(
-                (t) => `
-                  <article class="testimonial-card ve-editable ${isSelected('testimonial', t.id) ? 'is-selected' : ''}" data-edit-testimonial="${escapeHtml(t.id)}">
-                    <span class="ve-tag">Edit / Hapus</span>
-                    <div class="testimonial-stars">${'★'.repeat(Math.min(5, Math.max(1, Number(t.rating) || 5)))}</div>
-                    <p class="testimonial-text">"${escapeHtml(t.comment)}"</p>
-                    <div class="testimonial-author">
-                      <strong>${escapeHtml(t.customer_name)}</strong>
-                      <span class="testimonial-source">${escapeHtml(t.source || 'Pelanggan')}</span>
-                    </div>
-                  </article>
-                `
-              )
-              .join('')}
-            <button type="button" class="ve-add-tile ve-add-tile-sm" id="veAddTestiBtn">
-              <span class="ve-add-plus">+</span>
-              <span>Tambah Testimoni</span>
-            </button>
-          </div>
+            <div class="bestseller-grid">
+              ${best
+                .map((p) => {
+                  const img = safeUrl((p.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg');
+                  return `
+                    <article class="bestseller-card ve-editable ${isSelected('product', p.id) ? 'is-selected' : ''}" data-edit-product="${escapeHtml(p.id)}">
+                      <span class="ve-tag">Edit / Hapus</span>
+                      <div class="bestseller-media no-crop-frame"><img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}"></div>
+                      <div class="bestseller-body">
+                        <h3>${escapeHtml(p.name)}</h3>
+                        <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
+                        <p class="bestseller-desc">${escapeHtml(p.short_desc || p.description)}</p>
+                      </div>
+                    </article>
+                  `;
+                })
+                .join('')}
+              <button type="button" class="ve-add-tile ve-add-tile-sm" data-ve-add="product-best" style="background:rgba(255,255,255,0.92);">
+                <span class="ve-add-plus">+</span>
+                <span>Tambah Produk Terlaris</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
+
+      ${renderTestimonialsBand()}
+    `;
+  } else if (vp === 'how-to') {
+    const activeBanks = bank_accounts.filter((b) => b.is_active);
+    const qrisOn = Boolean(s.qris_active && s.qris_image);
+    pageBodyHtml = `
+      <section class="page-intro">
+        <div class="container">
+          <span class="page-intro-eyebrow">EDIT HALAMAN CARA PESAN</span>
+          <h1>Cara Pesan di <span>Kedai-Q</span></h1>
+          <p>Metode pembayaran yang tampil di halaman Cara Pesan &amp; Checkout otomatis mengikuti pengaturan di tab <strong>Pembayaran</strong>.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="band-red">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">4 Langkah Pemesanan</h2>
+                <p class="section-sub">Pembeli diarahkan untuk konfirmasi pembayaran ke WhatsApp <strong>${escapeHtml(s.whatsapp)}</strong></p>
+              </div>
+              <button type="button" class="section-link" style="cursor:pointer;" data-open-inspector="contact">Edit Nomor WA →</button>
+            </div>
+            <div class="steps-grid">
+              <div class="step-card"><span class="step-num">1</span><h3>Pilih Produk &amp; Varian</h3><p>Pilih menu, tentukan varian dan jumlah, lalu tambah ke keranjang.</p></div>
+              <div class="step-card"><span class="step-num">2</span><h3>Isi Data Pengiriman</h3><p>Isi nama lengkap, nomor WA aktif, dan alamat tujuan.</p></div>
+              <div class="step-card"><span class="step-num">3</span><h3>Bayar Transfer / QRIS</h3><p>Pilih rekening bank berlogo atau scan QRIS yang sudah diaktifkan.</p></div>
+              <div class="step-card"><span class="step-num">4</span><h3>Konfirmasi via WA</h3><p>Kirim rincian order &amp; bukti bayar langsung ke WA admin.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top:12px;">
+        <div class="container">
+          <div class="panel-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+            <div>
+              <h2 class="panel-title">Status Metode Pembayaran Aktif</h2>
+              <p class="panel-sub" style="margin:0;">Bank Aktif: <strong>${activeBanks.length} rekening</strong> • QRIS: <strong>${qrisOn ? 'Aktif & Tampil' : 'Belum Aktif / Belum Upload'}</strong></p>
+            </div>
+            <button type="button" class="btn btn-primary btn-pill" data-jump-tab="payments">Atur Bank &amp; QRIS →</button>
+          </div>
+        </div>
+      </section>
+    `;
+  } else if (vp === 'contact') {
+    pageBodyHtml = `
+      <section class="page-intro">
+        <div class="container">
+          <span class="page-intro-eyebrow">EDIT HALAMAN KONTAK</span>
+          <h1>Kontak <span>Kedai-Q</span></h1>
+          <p>Klik kotak informasi toko di bawah untuk mengedit nomor WhatsApp, email, jam buka, alamat, dan deskripsi toko.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container contact-grid">
+          <div class="contact-card ve-editable ${isSelected('contact') ? 'is-selected' : ''}" data-open-inspector="contact">
+            <span class="ve-tag">Edit Kontak</span>
+            <h2 class="section-title" style="font-size:20px;margin-bottom:8px;">Informasi Resmi Toko</h2>
+            <p class="section-sub ve-editable ${isSelected('text', 'description') ? 'is-selected' : ''}" data-edit-text="description" data-edit-label="Deskripsi Tentang Kedai-Q" style="margin-bottom:14px;">
+              ${escapeHtml(s.description)}
+            </p>
+            <div class="contact-info-row"><div><div style="font-size:12px;color:var(--ink-muted);">WhatsApp</div><strong style="font-size:16px;">${escapeHtml(s.whatsapp)}</strong></div></div>
+            <div class="contact-info-row"><div><div style="font-size:12px;color:var(--ink-muted);">Email</div><strong>${escapeHtml(s.email)}</strong></div></div>
+            <div class="contact-info-row"><div><div style="font-size:12px;color:var(--ink-muted);">Jam Operasional</div><strong>${escapeHtml(s.hours || '')}</strong></div></div>
+            <div class="contact-info-row"><div><div style="font-size:12px;color:var(--ink-muted);">Alamat / Area Pengiriman</div><strong>${escapeHtml(s.address || '')}</strong></div></div>
+          </div>
+
+          <div class="contact-card" style="background:#FFF8F5;border-color:#FFD2BF;">
+            <h2 class="section-title" style="font-size:20px;margin-bottom:8px;">Edit Deskripsi Tentang Toko</h2>
+            <p class="section-sub" style="margin-bottom:14px;">Teks ini tampil di halaman Kontak dan Footer semua halaman.</p>
+            <button type="button" class="btn btn-primary btn-pill" data-edit-text="description" data-edit-label="Deskripsi Tentang Kedai-Q">Edit Deskripsi Toko</button>
+            <button type="button" class="btn btn-outline btn-pill" style="margin-left:8px;" data-open-inspector="contact">Edit Kontak &amp; WA</button>
+          </div>
+        </div>
+      </section>
+
+      ${renderTestimonialsBand()}
+    `;
+  }
+
+  host.innerHTML = `
+    <div class="visual-workspace ${hasSidebar ? 'has-sidebar' : ''}" id="visualWorkspace" style="background:transparent;">
+      <div class="page-bg-shapes" aria-hidden="true">
+        <span class="bg-shape bg-shape-1"></span>
+        <span class="bg-shape bg-shape-2"></span>
+        <span class="bg-shape bg-shape-3"></span>
+        <span class="bg-shape bg-shape-4"></span>
+        <span class="bg-shape bg-shape-5"></span>
+        <span class="bg-shape bg-shape-6"></span>
+      </div>
+      <div class="visual-hint-bar">
+        <span>✏️ <strong>Edit Visual (${escapeHtml(navDefs.find(([k]) => k === vp)?.[1] || 'Beranda')}):</strong> Klik menu di bawah untuk pindah halaman, lalu klik teks/foto/kartu untuk edit di panel kanan.</span>
+        ${state.mode === 'local' ? `<button type="button" class="btn btn-outline btn-sm" id="resetLocalBtn">Reset Demo</button>` : ''}
+      </div>
+
+      <!-- ANNOUNCEMENT BAR -->
+      <div class="announcement-bar ve-editable ${isSelected('text', 'announcement_text') ? 'is-selected' : ''}" data-edit-text="announcement_text" data-edit-label="Teks Bar Pengumuman Atas">
+        <span class="ve-tag">Edit Teks</span>
+        <span class="announcement-dot"></span>
+        <span>${escapeHtml(s.announcement_text)}</span>
+      </div>
+
+      <!-- INTERACTIVE HEADER (ALL 5 MENUS SWITCHABLE IN EDIT MODE) -->
+      <header class="desktop-header" style="display:block;">
+        <div class="container desktop-header-inner">
+          <div class="brand-logo ve-editable ${isSelected('logo') ? 'is-selected' : ''}" data-open-inspector="logo" title="Klik untuk ganti logo">
+            <span class="ve-tag">Ganti Logo</span>
+            <span class="brand-mark ${logoSrc ? 'has-logo' : ''}">
+              ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="Logo">` : escapeHtml((s.store_name || 'Q').charAt(0).toUpperCase())}
+            </span>
+          </div>
+          <nav class="desktop-nav" aria-label="Pilih halaman untuk diedit">
+            ${navDefs
+              .map(
+                ([key, label]) =>
+                  `<button type="button" class="ve-nav-switch ${vp === key ? 'is-active' : ''}" data-ve-page="${key}">${label}</button>`
+              )
+              .join('')}
+          </nav>
+          <div class="header-actions">
+            <span class="btn btn-primary btn-sm btn-pill ve-editable ${isSelected('contact') ? 'is-selected' : ''}" data-open-inspector="contact">
+              <span class="ve-tag">Edit WA</span>
+              Chat WA
+            </span>
+          </div>
+        </div>
+        <!-- Mobile Page Switcher Pills inside Visual Editor -->
+        <div class="ve-mobile-page-bar">
+          ${navDefs
+            .map(
+              ([key, label]) =>
+                `<button type="button" class="ve-mobile-pill ${vp === key ? 'is-active' : ''}" data-ve-page="${key}">${label}</button>`
+            )
+            .join('')}
+        </div>
+      </header>
+
+      ${pageBodyHtml}
 
       <!-- FOOTER (CLICKABLE DESCRIPTION & CONTACT) -->
       <footer class="site-footer" style="margin-top:0;">
@@ -510,7 +717,6 @@ function renderVisualEditor(host) {
       </footer>
     </div>
 
-    <!-- BACKDROP (MOBILE POP-UP) + RIGHT DOCKED SIDEBAR (DESKTOP SHIFT LEFT) -->
     <div class="ve-backdrop ${hasSidebar ? 'is-open' : ''}" id="veBackdrop"></div>
     <aside class="ve-sidebar ${hasSidebar ? 'is-open' : ''}" id="veSidebar" aria-label="Panel Editor">
       ${hasSidebar ? renderInspectorContent() : ''}
@@ -705,7 +911,7 @@ function renderInspectorContent() {
           <div class="form-group"><label class="form-label" for="ipShort">Ringkasan Singkat</label><input class="form-input" id="ipShort" value="${escapeHtml(p?.short_desc || '')}" placeholder="1–2 kalimat menarik..."></div>
           <div class="form-group"><label class="form-label" for="ipDesc">Deskripsi Lengkap</label><textarea class="form-textarea" id="ipDesc" style="min-height:110px;">${escapeHtml(p?.description || '')}</textarea></div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;font-weight:700;">
-            <label><input type="checkbox" id="ipBest" ${p?.is_bestseller ? 'checked' : ''}> Terlaris</label>
+            <label><input type="checkbox" id="ipBest" ${p ? (p.is_bestseller ? 'checked' : '') : (ins.defaultBest ? 'checked' : '')}> Terlaris</label>
             <label><input type="checkbox" id="ipNew" ${p ? (p.is_new ? 'checked' : '') : 'checked'}> Baru</label>
             <label><input type="checkbox" id="ipActive" ${p ? (p.is_active !== false ? 'checked' : '') : 'checked'}> Tampil</label>
           </div>
@@ -758,10 +964,30 @@ function bindVisualEditorEvents() {
     el.addEventListener('click', () => openInspector({ kind: el.dataset.openInspector }));
   });
 
+  document.querySelectorAll('[data-ve-page]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.visualPage = b.dataset.vePage;
+      state.inspector = null;
+      renderShell();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  document.querySelectorAll('[data-ve-add]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const type = b.dataset.veAdd;
+      if (type === 'category') openInspector({ kind: 'category', id: null });
+      else if (type === 'testimonial') openInspector({ kind: 'testimonial', id: null });
+      else if (type === 'product-best') openInspector({ kind: 'product', id: null, defaultBest: true });
+      else openInspector({ kind: 'product', id: null });
+    });
+  });
+
   document.querySelectorAll('[data-edit-text]').forEach((el) => {
-    el.addEventListener('click', () =>
-      openInspector({ kind: 'text', field: el.dataset.editText, label: el.dataset.editLabel })
-    );
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openInspector({ kind: 'text', field: el.dataset.editText, label: el.dataset.editLabel });
+    });
   });
 
   document.querySelectorAll('[data-edit-category]').forEach((el) => {

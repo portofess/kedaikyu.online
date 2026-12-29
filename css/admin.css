@@ -819,3 +819,63 @@ body {
     padding: 1px 6px;
   }
 }
+
+/* Interactive Page Switcher inside Visual Admin Editor */
+.ve-nav-switch {
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ve-nav-switch:hover {
+  color: var(--brand-orange);
+  background: #FFF3EC;
+}
+
+.ve-nav-switch.is-active {
+  color: var(--brand-red);
+  background: #FFF0EE;
+  font-weight: 800;
+}
+
+.ve-mobile-page-bar {
+  display: none;
+  gap: 6px;
+  padding: 0 14px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ve-mobile-page-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.ve-mobile-pill {
+  flex: 1 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #FFD4C2;
+  background: #FFF7F3;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ve-mobile-pill.is-active {
+  background: var(--brand-red);
+  border-color: var(--brand-red);
+  color: #FFFFFF;
+}
+
+@media (max-width: 959px) {
+  .ve-mobile-page-bar {
+    display: flex;
+  }
+}
