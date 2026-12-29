@@ -1408,7 +1408,7 @@ function bindGlobalEvents() {
 
     const quickAdd = e.target.closest('[data-quick-add]');
     if (quickAdd) {
-      addToCart(quickAdd.dataset.quickAdd, '', 1, false);
+      addToCart(quickAdd.dataset.quickAdd, '', 1, true);
       return;
     }
 

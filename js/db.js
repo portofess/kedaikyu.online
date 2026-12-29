@@ -542,20 +542,7 @@ export async function signInAdmin(identifier, password) {
   };
 }
 
-export async function signInAdminWithGoogle() {
-  const sb = await getSupabase();
-  if (!sb) {
-    throw new Error(
-      'Login Google asli belum aktif: isi SUPABASE_URL & SUPABASE_ANON_KEY di js/config.js, lalu aktifkan Google Provider di Supabase Dashboard (Authentication → Providers → Google) dan daftarkan email Google Anda di tabel public.admin_users.'
-    );
-  }
-  const redirectTo = window.location.origin + window.location.pathname;
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo, queryParams: { prompt: 'select_account' } },
-  });
-  if (error) throw error;
-}
+// Google login intentionally removed per user request.
 
 export async function updateAdminCredentials({ currentPassword, newUsername, newPassword }) {
   const cleanUser = String(newUsername || '').trim();
@@ -877,6 +864,60 @@ export async function deleteOrder(id) {
     return;
   }
   const { error } = await sb.from('orders').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function saveTestimonial(item) {
+  const sb = await getSupabase();
+  const payload = {
+    customer_name: String(item.customer_name || '').trim(),
+    rating: Math.min(5, Math.max(1, Number(item.rating) || 5)),
+    comment: String(item.comment || '').trim(),
+    source: String(item.source || 'Pelanggan').trim(),
+    is_active: item.is_active !== false,
+  };
+
+  if (!sb) {
+    const db = readLocalDb();
+    if (item.id) {
+      db.testimonials = db.testimonials.map((t) =>
+        t.id === item.id ? { ...t, ...payload } : t
+      );
+    } else {
+      db.testimonials.push({
+        id: makeUuid(),
+        ...payload,
+        created_at: new Date().toISOString(),
+      });
+    }
+    writeLocalDb(db);
+    return payload;
+  }
+
+  if (item.id) {
+    const { data, error } = await sb
+      .from('testimonials')
+      .update(payload)
+      .eq('id', item.id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  }
+  const { data, error } = await sb.from('testimonials').insert(payload).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteTestimonial(id) {
+  const sb = await getSupabase();
+  if (!sb) {
+    const db = readLocalDb();
+    db.testimonials = db.testimonials.filter((t) => t.id !== id);
+    writeLocalDb(db);
+    return;
+  }
+  const { error } = await sb.from('testimonials').delete().eq('id', id);
   if (error) throw error;
 }
 

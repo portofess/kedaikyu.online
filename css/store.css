@@ -2694,3 +2694,139 @@
     padding: 18px 0 14px;
   }
 }
+
+/* ==========================================================================
+   ELEVATED SHAPES, HOVER SCALE-UP & SELECTIVE ORANGE/RED TINTED CARDS
+   ========================================================================== */
+.trust-item,
+.category-card,
+.product-card,
+.bestseller-card,
+.step-card,
+.testimonial-card,
+.contact-card,
+.faq-item {
+  box-shadow: 0 6px 18px rgba(17, 17, 19, 0.065), 0 1px 3px rgba(17, 17, 19, 0.05);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s ease;
+  will-change: transform;
+}
+
+.trust-item {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid #F0EAE6;
+  background: #FFFFFF;
+}
+
+.trust-item:hover,
+.category-card:hover,
+.product-card:hover,
+.bestseller-card:hover,
+.step-card:hover,
+.testimonial-card:hover,
+.contact-card:hover,
+.faq-item:hover {
+  transform: translateY(-5px) scale(1.022);
+  box-shadow: 0 16px 34px rgba(215, 25, 32, 0.12), 0 4px 10px rgba(242, 92, 25, 0.09);
+  z-index: 2;
+}
+
+/* Selective Orange & Red Dominant Card Accents (Not every card!) */
+.trust-grid .trust-item:nth-child(2) {
+  background: linear-gradient(155deg, #FFF5F5 0%, #FFFFFF 100%);
+  border-color: #FFD0D0;
+}
+.trust-grid .trust-item:nth-child(4) {
+  background: linear-gradient(155deg, #FFF4EC 0%, #FFFFFF 100%);
+  border-color: #FFD0B5;
+}
+
+.category-grid .category-card:nth-child(4n + 2) {
+  background: #FFF6F0;
+  border-color: #FFD1B8;
+}
+.category-grid .category-card:nth-child(4n + 4) {
+  background: #FFF4F4;
+  border-color: #FFCECE;
+}
+
+.product-grid .product-card:nth-child(4n + 1) {
+  background: #FFF6F0;
+  border-color: #FFCDB2;
+}
+.product-grid .product-card:nth-child(4n + 3) {
+  background: #FFF4F4;
+  border-color: #FFCCCC;
+}
+
+.bestseller-grid .bestseller-card:nth-child(3n + 1) {
+  background: linear-gradient(145deg, #FFF3EB 0%, #FFFFFF 100%);
+  border-color: #FFC9AD;
+}
+.bestseller-grid .bestseller-card:nth-child(3n + 2) {
+  background: linear-gradient(145deg, #FFF2F2 0%, #FFFFFF 100%);
+  border-color: #FFC7C7;
+}
+
+.steps-grid .step-card:nth-child(2) {
+  background: #FFF5EE;
+  border-color: #FFD1B8;
+}
+.steps-grid .step-card:nth-child(3) {
+  background: #FFF4F4;
+  border-color: #FFCECE;
+}
+
+.testimonial-grid .testimonial-card:nth-child(3n + 1) {
+  background: #FFF6F0;
+  border-color: #FFD1B8;
+}
+.testimonial-grid .testimonial-card:nth-child(3n + 2) {
+  background: #FFF4F4;
+  border-color: #FFCECE;
+}
+
+.faq-list .faq-item:nth-child(2n + 1) {
+  border-left: 4px solid var(--brand-orange);
+}
+.faq-list .faq-item:nth-child(2n) {
+  border-left: 4px solid var(--brand-red);
+}
+
+/* Smooth Cart Sidebar Slide-In Animation */
+@keyframes kqDrawerSlideIn {
+  from { transform: translateX(100%); opacity: 0.7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.drawer-overlay.is-open .drawer-panel {
+  animation: kqDrawerSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trust-item,
+  .category-card,
+  .product-card,
+  .bestseller-card,
+  .step-card,
+  .testimonial-card,
+  .contact-card,
+  .faq-item {
+    transition: none;
+  }
+  .trust-item:hover,
+  .category-card:hover,
+  .product-card:hover,
+  .bestseller-card:hover,
+  .step-card:hover,
+  .testimonial-card:hover,
+  .contact-card:hover,
+  .faq-item:hover {
+    transform: none;
+  }
+  .drawer-overlay.is-open .drawer-panel {
+    animation: none;
+  }
+}
