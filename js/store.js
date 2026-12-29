@@ -1206,6 +1206,7 @@ function renderCheckout() {
 
     if (qrisAvailable) {
       const sel = state.checkout.paymentMethod === 'qris';
+      const qrisSrc = safeUrl(state.settings.qris_image);
       paymentHtml += `
         <div class="pay-option-card ${sel ? 'is-selected' : ''}" data-choose-pay="qris">
           <div class="pay-option-head">
@@ -1215,23 +1216,27 @@ function renderCheckout() {
             </label>
             <span class="badge badge-discount" style="background:var(--brand-orange);">QRIS Aktif</span>
           </div>
-          ${sel ? `<p style="margin:10px 0 0;font-size:12.5px;color:var(--ink-muted);">Kode QRIS <strong>${escapeHtml(state.settings.qris_merchant_name || 'Kedai-Q')}</strong> akan langsung tampil di langkah berikutnya.</p>` : ''}
+          ${
+            sel && qrisSrc
+              ? `<div style="margin-top:12px;text-align:center;">
+                  <img src="${escapeHtml(qrisSrc)}" alt="QRIS ${escapeHtml(state.settings.qris_merchant_name || 'Kedai-Q')}" style="max-width:210px;width:100%;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--border-subtle);cursor:zoom-in;" data-open-lightbox="${escapeHtml(qrisSrc)}">
+                </div>`
+              : ''
+          }
         </div>
       `;
     }
 
     if (!banksAvailable && !qrisAvailable) {
       paymentHtml = `
-        <div class="payment-instruction-card" style="background:#FFF8F5;border-color:#FFD2BF;">
-          <strong style="display:block;margin-bottom:6px;color:var(--brand-red);">Konfirmasi Pembayaran Langsung via WhatsApp</strong>
-          <p style="margin:0;font-size:13px;color:var(--ink-secondary);">Klik <strong>Buat Pesanan</strong> lalu lanjutkan ke WhatsApp resmi Kedai-Q (<strong>${escapeHtml(state.settings.whatsapp)}</strong>) untuk mendapatkan info pembayaran &amp; ongkir.</p>
+        <div class="payment-instruction-card" style="text-align:center;">
+          <p style="margin:0;font-size:13px;color:var(--ink-muted);">Rekening bank atau QRIS belum diatur oleh admin.</p>
         </div>
       `;
     }
 
     wrap.innerHTML = `
       ${renderStepper(2)}
-      <p style="margin:0 0 14px;font-size:13px;color:var(--ink-muted);">Tanpa payment gateway tambahan. Setelah klik <strong>Buat Pesanan</strong>, bayar lalu konfirmasi ke WhatsApp kami.</p>
       ${paymentHtml}
       <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0;padding:12px 14px;background:var(--bg-card-subtle);border-radius:12px;">
         <span style="font-size:13.5px;font-weight:600;">Total Pembayaran</span>
