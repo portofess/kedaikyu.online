@@ -4,11 +4,12 @@
    Color Concept: Merah & Oranye (Crimson-Orange Culinary Edition)
    ========================================================================== */
 :root {
-  /* Surfaces */
+  /* Surfaces — Crisp White with Warm Orange & Red Accents */
   --bg-page: #FFFFFF;
-  --bg-hero: #FFF7F3;
+  --bg-hero: #FFFFFF;
   --bg-card: #FFFFFF;
-  --bg-card-subtle: #F7F7F9;
+  --bg-card-subtle: #FFF7F3;
+  --bg-banner-soft: #FFF3EC;
   --bg-promo-dark: #111113;
 
   /* Text / Ink */

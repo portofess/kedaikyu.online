@@ -1,14 +1,4 @@
-import {
-  getStoreBundle,
-  createOrder,
-  getCustomerUser,
-  signInWithGoogleCustomer,
-  signUpCustomerWithEmail,
-  signInCustomerWithEmail,
-  saveCustomerProfile,
-  signOutCustomer,
-  getCustomerOrders,
-} from './db.js';
+import { getStoreBundle, createOrder } from './db.js';
 import { getBankLogoPath } from './banks.js';
 import {
   escapeHtml,
@@ -18,14 +8,21 @@ import {
   buildOrderWaLink,
   buildGeneralWaLink,
   copyToClipboard,
-  formatDateTime,
   showToast,
   safeUrl,
 } from './utils.js';
 
 const CART_KEY = 'kedaiq_cart_v1';
+const PAGE = document.body.dataset.page || 'home';
 
-const GOOGLE_ICON_SVG = `<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+const NAV_ITEMS = [
+  { page: 'home', label: 'Beranda', href: 'index.html' },
+  { page: 'categories', label: 'Kategori', href: 'kategori.html' },
+  { page: 'menu', label: 'Menu Tahu Bumbu', href: 'menu.html' },
+  { page: 'bestsellers', label: 'Terlaris', href: 'terlaris.html' },
+  { page: 'how-to', label: 'Cara Pesan', href: 'cara-pesan.html' },
+  { page: 'contact', label: 'Kontak', href: 'kontak.html' },
+];
 
 const state = {
   mode: 'local',
@@ -34,12 +31,17 @@ const state = {
   categories: [],
   products: [],
   testimonials: [],
-  customer: null,
-  customerOrders: [],
-  authTab: 'login', // login | signup
-  activeCategory: 'all',
-  searchQuery: '',
+  activeCategory: new URLSearchParams(window.location.search).get('cat') || 'all',
+  searchQuery: new URLSearchParams(window.location.search).get('q') || '',
   cart: loadCart(),
+  slideshow: {
+    slides: [],
+    index: 0,
+    timer: null,
+    dragging: false,
+    startX: 0,
+    deltaX: 0,
+  },
   pdp: {
     productId: null,
     imageIndex: 0,
@@ -57,6 +59,10 @@ const state = {
     placedOrder: null,
   },
 };
+
+/* ==========================================================================
+   HELPERS
+   ========================================================================== */
 
 function loadCart() {
   try {
@@ -97,41 +103,20 @@ function hasActiveQris() {
   return Boolean(state.settings?.qris_active && String(state.settings?.qris_image || '').trim());
 }
 
-/* ==========================================================================
-   INITIALIZATION
-   ========================================================================== */
-
-async function init() {
-  document.getElementById('yearNow').textContent = String(new Date().getFullYear());
-  bindGlobalEvents();
-  updateCartBadges();
-
-  try {
-    const [bundle, customer] = await Promise.all([getStoreBundle(), getCustomerUser()]);
-    state.mode = bundle.mode;
-    state.settings = bundle.settings;
-    state.banks = bundle.banks;
-    state.categories = bundle.categories;
-    state.products = bundle.products;
-    state.testimonials = bundle.testimonials;
-    state.customer = customer;
-    renderAll();
-  } catch (err) {
-    console.error(err);
-    showToast('Gagal memuat katalog. Pastikan konfigurasi Supabase benar.', 'error');
+function splitTwoToneTitle(rawTitle) {
+  const text = String(rawTitle || 'Nikmati Tahu Bumbu Racikan Khas Kedai-Q').trim();
+  if (text.includes('\n')) {
+    const [top, ...rest] = text.split('\n');
+    return [top.trim(), rest.join(' ').trim()];
   }
-}
-
-function renderAll() {
-  applyStoreSettings();
-  renderAccountHeaderSlot();
-  renderHeroFloatCards();
-  renderMobileShortcuts();
-  renderCategories();
-  renderFilterPills();
-  renderProducts();
-  renderBestSellers();
-  renderTestimonials();
+  if (text.includes('|')) {
+    const [top, ...rest] = text.split('|');
+    return [top.trim(), rest.join(' ').trim()];
+  }
+  const words = text.split(/\s+/);
+  if (words.length <= 2) return [text, ''];
+  const splitIdx = Math.ceil(words.length / 2);
+  return [words.slice(0, splitIdx).join(' '), words.slice(splitIdx).join(' ')];
 }
 
 function renderBrandLogoEl(el, logoUrl, storeName) {
@@ -146,11 +131,213 @@ function renderBrandLogoEl(el, logoUrl, storeName) {
   }
 }
 
+/* ==========================================================================
+   SHARED LAYOUT SHELL (NO LOGIN/ADMIN BUTTONS ON PUBLIC STOREFRONT)
+   ========================================================================== */
+
+function renderShellChrome() {
+  const headerHost = document.getElementById('siteHeader');
+  if (headerHost) {
+    const showMobileSearch = PAGE === 'home' || PAGE === 'menu';
+    headerHost.innerHTML = `
+      <div class="announcement-bar" id="announcementBar">
+        <span class="announcement-dot"></span>
+        <span id="announcementText">Tahu Bumbu Fresh Setiap Hari • Pembayaran Transfer Bank &amp; QRIS • Konfirmasi Cepat via WhatsApp 0819 3028 4485</span>
+      </div>
+
+      <header class="desktop-header">
+        <div class="container desktop-header-inner">
+          <a href="index.html" class="brand-logo">
+            <span class="brand-mark" id="desktopBrandLogo">Q</span>
+            <span>
+              <span id="desktopBrandName">Kedai-Q</span>
+              <span class="brand-sub" id="desktopBrandNiche">Kuliner • Tahu Bumbu</span>
+            </span>
+          </a>
+
+          <nav class="desktop-nav" aria-label="Navigasi utama">
+            ${NAV_ITEMS.map(
+              (item) =>
+                `<a href="${item.href}" class="${PAGE === item.page ? 'is-active' : ''}">${item.label}</a>`
+            ).join('')}
+          </nav>
+
+          <div class="header-actions">
+            <button type="button" class="icon-btn" id="desktopCartBtn" aria-label="Buka Keranjang Belanja">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              <span class="cart-badge is-empty" data-cart-count>0</span>
+            </button>
+            <a href="#" id="desktopWaBtn" target="_blank" rel="noopener" class="btn btn-primary btn-sm btn-pill">Chat WA</a>
+          </div>
+        </div>
+      </header>
+
+      <header class="mobile-header" id="mobileTop">
+        <div class="mobile-header-top" style="${showMobileSearch ? '' : 'margin-bottom:0;'}">
+          <a href="index.html" class="mobile-brand">
+            <span class="mobile-brand-badge" id="mobileBrandLogo">Q</span>
+            <span id="mobileBrandName">Kedai-Q</span>
+          </a>
+          <div class="mobile-header-icons">
+            <button type="button" class="mobile-icon-btn" id="mobileCartBtn" aria-label="Buka Keranjang">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              <span class="cart-badge is-empty" data-cart-count>0</span>
+            </button>
+          </div>
+        </div>
+        ${
+          showMobileSearch
+            ? `<div class="mobile-search-pill">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="mobileSearchInput" placeholder="Cari menu tahu bumbu favoritmu..." aria-label="Cari produk" value="${escapeHtml(state.searchQuery)}">
+              </div>`
+            : ''
+        }
+      </header>
+    `;
+  }
+
+  const footerHost = document.getElementById('siteFooter');
+  if (footerHost) {
+    footerHost.innerHTML = `
+      <footer class="site-footer" id="kontak">
+        <div class="container">
+          <div class="footer-grid">
+            <div>
+              <div class="brand-logo footer-brand">
+                <span class="brand-mark" id="footerBrandLogo">Q</span>
+                <span id="footerBrandName">Kedai-Q</span>
+              </div>
+              <p class="footer-desc" id="footerDesc">
+                Kedai-Q menghadirkan olahan tahu bumbu racikan khas dengan bahan segar pilihan, kemasan higienis, dan cita rasa gurih pedas yang pas untuk santapan keluarga maupun camilan harian.
+              </p>
+              <a href="#" id="footerWaBtn" target="_blank" rel="noopener" class="btn btn-wa btn-sm btn-pill">WhatsApp: 0819 3028 4485</a>
+            </div>
+
+            <div>
+              <h3 class="footer-heading">Kontak &amp; Toko</h3>
+              <ul class="footer-list">
+                <li>WhatsApp: <strong id="footerWaText" style="color:#fff;">0819 3028 4485</strong></li>
+                <li>Email: <a id="footerEmailLink" href="mailto:petanikota76@gmail.com">petanikota76@gmail.com</a></li>
+                <li>Website: <span>kedaikyu.online</span></li>
+                <li id="footerHours">Setiap Hari, 08.00 – 21.00 WIB</li>
+                <li id="footerAddress">Indonesia • Pengiriman Instant, Same Day &amp; Reguler</li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 class="footer-heading">Halaman Menu</h3>
+              <ul class="footer-list">
+                ${NAV_ITEMS.map((item) => `<li><a href="${item.href}">${item.label}</a></li>`).join('')}
+                <li id="footerExtItem" hidden><a href="#" id="footerExtLink" target="_blank" rel="noopener">Toko Online Lainnya</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="footer-bottom">
+            <span>© <span id="yearNow">${new Date().getFullYear()}</span> Kedai-Q (kedaikyu.online). Hak cipta dilindungi.</span>
+            <span id="dbModeBadge" style="opacity:.75;"></span>
+          </div>
+        </div>
+      </footer>
+
+      <a href="#" id="fabWaLink" class="fab-wa" target="_blank" rel="noopener" aria-label="Chat WhatsApp Kedai-Q" title="Chat WhatsApp Kedai-Q">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      </a>
+
+      <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+        <a href="index.html" class="bottom-tab ${PAGE === 'home' ? 'is-active' : ''}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Beranda</span>
+        </a>
+        <a href="menu.html" class="bottom-tab ${PAGE === 'menu' || PAGE === 'categories' ? 'is-active' : ''}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Menu</span>
+        </a>
+        <button type="button" class="bottom-tab" id="mobileBottomCartBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span>Keranjang</span>
+          <span class="cart-badge is-empty" data-cart-count>0</span>
+        </button>
+        <a href="kontak.html" class="bottom-tab ${PAGE === 'contact' || PAGE === 'how-to' ? 'is-active' : ''}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>Kontak</span>
+        </a>
+      </nav>
+    `;
+  }
+
+  const modalHost = document.getElementById('siteModals');
+  if (modalHost) {
+    modalHost.innerHTML = `
+      <div class="overlay" id="pdpOverlay" role="dialog" aria-modal="true" aria-labelledby="pdpModalTitle">
+        <div class="modal-box">
+          <div class="modal-header">
+            <h2 id="pdpModalTitle">Detail Produk</h2>
+            <button type="button" class="modal-close" data-close-modal="pdpOverlay" aria-label="Tutup">×</button>
+          </div>
+          <div id="pdpContent"></div>
+        </div>
+      </div>
+
+      <div class="overlay drawer-overlay" id="cartOverlay" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+        <div class="drawer-panel">
+          <div class="modal-header">
+            <h2 id="cartDrawerTitle">Keranjang Belanja</h2>
+            <button type="button" class="modal-close" data-close-modal="cartOverlay" aria-label="Tutup">×</button>
+          </div>
+          <div class="drawer-body" id="cartBody"></div>
+          <div class="drawer-footer" id="cartFooter"></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="checkoutOverlay" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+        <div class="modal-box modal-box-sm">
+          <div class="modal-header">
+            <h2 id="checkoutModalTitle">Checkout Pesanan</h2>
+            <button type="button" class="modal-close" data-close-modal="checkoutOverlay" aria-label="Tutup">×</button>
+          </div>
+          <div class="checkout-body" id="checkoutContent"></div>
+        </div>
+      </div>
+
+      <div class="overlay lightbox-overlay" id="lightboxOverlay" role="dialog" aria-modal="true" aria-label="Lihat Gambar Ukuran Penuh">
+        <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Tutup gambar">×</button>
+        <img id="lightboxImg" class="lightbox-img" src="" alt="Preview gambar penuh tanpa crop">
+      </div>
+    `;
+  }
+}
+
+/* ==========================================================================
+   INITIALIZATION
+   ========================================================================== */
+
+async function init() {
+  renderShellChrome();
+  bindGlobalEvents();
+  updateCartBadges();
+
+  try {
+    const bundle = await getStoreBundle();
+    state.mode = bundle.mode;
+    state.settings = bundle.settings;
+    state.banks = bundle.banks;
+    state.categories = bundle.categories;
+    state.products = bundle.products;
+    state.testimonials = bundle.testimonials;
+    applyStoreSettings();
+    renderPageContent();
+  } catch (err) {
+    console.error(err);
+    showToast('Gagal memuat katalog. Pastikan konfigurasi Supabase benar.', 'error');
+  }
+}
+
 function applyStoreSettings() {
   const s = state.settings;
   if (!s) return;
 
-  document.title = `${s.store_name} — ${s.brand_niche || 'Tahu Bumbu'} | kedaikyu.online`;
   const setTxt = (id, val) => {
     const el = document.getElementById(id);
     if (el && val) el.textContent = val;
@@ -161,16 +348,29 @@ function applyStoreSettings() {
   setTxt('desktopBrandNiche', s.brand_niche);
   setTxt('mobileBrandName', s.store_name);
   setTxt('heroEyebrow', s.hero_eyebrow);
-  setTxt('heroTitle', s.hero_title);
-  setTxt('mobileHeroTitle', s.hero_title);
   setTxt('heroSubtitle', s.hero_subtitle);
   setTxt('footerBrandName', s.store_name);
   setTxt('footerDesc', s.description);
   setTxt('footerWaText', s.whatsapp);
   setTxt('footerHours', s.hours);
   setTxt('footerAddress', s.address);
+  setTxt('contactStoreDesc', s.description);
+  setTxt('contactWaText', s.whatsapp);
+  setTxt('contactHoursText', s.hours);
+  setTxt('contactAddressText', s.address);
 
-  // Auto-update custom uploaded store logo across Desktop, Mobile, Footer & Favicon
+  // Two-tone un-bold Hero Title: top line black, bottom line orange
+  const [lineTop, lineBottom] = splitTwoToneTitle(s.hero_title);
+  const titleHtml = `
+    <span class="hero-line-top">${escapeHtml(lineTop)}</span>
+    ${lineBottom ? `<span class="hero-line-bottom">${escapeHtml(lineBottom)}</span>` : ''}
+  `;
+  const heroTitleEl = document.getElementById('heroTitle');
+  const mobileHeroTitleEl = document.getElementById('mobileHeroTitle');
+  if (heroTitleEl) heroTitleEl.innerHTML = titleHtml;
+  if (mobileHeroTitleEl) mobileHeroTitleEl.innerHTML = titleHtml;
+
+  // Custom uploaded store logo across Desktop, Mobile, Footer & Favicon
   renderBrandLogoEl(document.getElementById('desktopBrandLogo'), s.store_logo, s.store_name);
   renderBrandLogoEl(document.getElementById('mobileBrandLogo'), s.store_logo, s.store_name);
   renderBrandLogoEl(document.getElementById('footerBrandLogo'), s.store_logo, s.store_name);
@@ -180,214 +380,70 @@ function applyStoreSettings() {
   }
 
   const heroSrc = safeUrl(s.hero_image, 'assets/images/hero-tahu-bumbu.jpg');
-  document.getElementById('heroMainImg').src = heroSrc;
-  document.getElementById('mobileHeroImg').src = heroSrc;
+  const hm = document.getElementById('heroMainImg');
+  const mh = document.getElementById('mobileHeroImg');
+  if (hm) hm.src = heroSrc;
+  if (mh) mh.src = heroSrc;
 
   const waUrl = buildGeneralWaLink(
     s.whatsapp,
     `Halo ${s.store_name}, saya ingin bertanya / pesan Tahu Bumbu dari website kedaikyu.online.`
   );
-  ['desktopWaBtn', 'promoWaLink', 'footerWaBtn', 'fabWaLink'].forEach((id) => {
+  ['desktopWaBtn', 'promoWaLink', 'footerWaBtn', 'fabWaLink', 'contactWaBtn'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.href = waUrl;
   });
   const footerWaBtn = document.getElementById('footerWaBtn');
   if (footerWaBtn) footerWaBtn.textContent = `WhatsApp: ${s.whatsapp}`;
 
-  const emailEl = document.getElementById('footerEmailLink');
-  if (emailEl) {
-    emailEl.href = `mailto:${s.email}`;
-    emailEl.textContent = s.email;
-  }
+  ['footerEmailLink', 'contactEmailLink'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.href = `mailto:${s.email}`;
+      el.textContent = s.email;
+    }
+  });
 
   const extStore = safeUrl(s.blibli_url, '');
-  ['blibliCatalogLink', 'promoBlibliLink', 'footerBlibliLink', 'footerBlibliItem'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (el.tagName === 'A' && extStore) el.href = extStore;
-    el.hidden = !extStore;
-  });
+  const extLink = document.getElementById('footerExtLink');
+  const extItem = document.getElementById('footerExtItem');
+  if (extLink && extItem) {
+    if (extStore) extLink.href = extStore;
+    extItem.hidden = !extStore;
+  }
 
   const badge = document.getElementById('dbModeBadge');
   if (badge) {
-    badge.textContent =
-      state.mode === 'supabase' ? 'Database: Supabase Live' : 'Mode Preview Lokal';
+    badge.textContent = state.mode === 'supabase' ? 'Database: Supabase Live' : 'Mode Preview Lokal';
   }
 }
 
-function renderAccountHeaderSlot() {
-  const slot = document.getElementById('desktopAccountSlot');
-  const mobileLabel = document.getElementById('mobileAccountLabel');
-  if (!slot) return;
-
-  if (!state.customer) {
-    slot.innerHTML = `<button type="button" class="btn btn-outline btn-sm btn-pill" data-open-account>Masuk / Daftar</button>`;
-    if (mobileLabel) mobileLabel.textContent = 'Akun';
-    return;
+function renderPageContent() {
+  if (PAGE === 'home') {
+    renderHeroFloatCards();
+    renderMobileShortcuts();
+    renderCategories(true);
+    renderHomeFeaturedProducts();
+    renderBestSellers(3);
+    renderTestimonials();
+  } else if (PAGE === 'menu') {
+    initMenuSlideshow();
+    renderCircleCategories();
+    renderMenuProducts();
+  } else if (PAGE === 'categories') {
+    renderCategories(false);
+  } else if (PAGE === 'bestsellers') {
+    renderBestSellers(9);
+    renderTestimonials();
+  } else if (PAGE === 'how-to') {
+    renderPaymentMethodsShowcase();
+  } else if (PAGE === 'contact') {
+    renderTestimonials();
   }
-
-  const nameShort = (state.customer.full_name || state.customer.email || 'Akun').split(' ')[0];
-  const avatar = safeUrl(state.customer.avatar_url);
-  const initial = nameShort.charAt(0).toUpperCase();
-  slot.innerHTML = `
-    <button type="button" class="user-chip-btn" data-open-account title="Akun & Pesanan Saya">
-      <span class="user-chip-avatar">${avatar ? `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(nameShort)}">` : escapeHtml(initial)}</span>
-      <span>${escapeHtml(nameShort)}</span>
-    </button>
-  `;
-  if (mobileLabel) mobileLabel.textContent = nameShort.slice(0, 10);
 }
 
 /* ==========================================================================
-   CUSTOMER ACCOUNT MODAL (GOOGLE OAUTH + GMAIL SIGNUP + PROFILE + MY ORDERS)
-   ========================================================================== */
-
-async function openAccountModal() {
-  if (state.customer) {
-    state.customerOrders = await getCustomerOrders();
-  }
-  renderAccountModal();
-  openOverlay('accountOverlay');
-}
-
-function renderAccountModal() {
-  const titleEl = document.getElementById('accountModalTitle');
-  const body = document.getElementById('accountContent');
-
-  if (!state.customer) {
-    titleEl.textContent = state.authTab === 'signup' ? 'Daftar Akun Pelanggan' : 'Masuk ke Akun Kedai-Q';
-    const isLocal = state.mode === 'local';
-
-    body.innerHTML = `
-      <p style="margin:0 0 14px;font-size:13px;color:var(--ink-muted);">
-        Masuk atau buat akun baru pakai <strong>Google (Gmail)</strong> agar data pengiriman otomatis tersimpan dan kamu bisa melihat riwayat pesanan.
-      </p>
-
-      <button type="button" class="btn btn-google btn-pill btn-block" id="googleAuthBtn">
-        ${GOOGLE_ICON_SVG}
-        <span>${state.authTab === 'signup' ? 'Daftar Cepat dengan Google (Gmail)' : 'Masuk dengan Google (Gmail)'}</span>
-      </button>
-
-      ${
-        isLocal
-          ? `<div style="margin-top:8px;font-size:11.5px;color:var(--ink-muted);text-align:center;">Mode preview lokal aktif — login Google live otomatis aktif setelah Google Provider dinyalakan di Supabase.</div>`
-          : ''
-      }
-
-      <div class="auth-divider">atau gunakan Gmail &amp; Password</div>
-
-      <div class="auth-tab-row">
-        <button type="button" class="auth-tab ${state.authTab === 'login' ? 'is-active' : ''}" data-auth-tab="login">Masuk</button>
-        <button type="button" class="auth-tab ${state.authTab === 'signup' ? 'is-active' : ''}" data-auth-tab="signup">Daftar Akun Baru</button>
-      </div>
-
-      ${
-        state.authTab === 'login'
-          ? `<form id="customerLoginForm">
-              <div class="form-group">
-                <label class="form-label" for="custLoginEmail">Email Gmail</label>
-                <input class="form-input" id="custLoginEmail" type="email" required placeholder="nama@gmail.com">
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="custLoginPass">Password</label>
-                <input class="form-input" id="custLoginPass" type="password" required placeholder="Masukkan password">
-              </div>
-              <button type="submit" class="btn btn-primary btn-pill btn-block">Masuk</button>
-            </form>`
-          : `<form id="customerSignupForm">
-              <div class="form-group">
-                <label class="form-label" for="custRegName">Nama Lengkap *</label>
-                <input class="form-input" id="custRegName" required placeholder="Contoh: Rina Kusuma">
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="custRegEmail">Email Gmail *</label>
-                <input class="form-input" id="custRegEmail" type="email" required placeholder="nama@gmail.com">
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="custRegPhone">Nomor WhatsApp</label>
-                <input class="form-input" id="custRegPhone" type="tel" placeholder="081234567890">
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="custRegPass">Password (min. 6 karakter) *</label>
-                <input class="form-input" id="custRegPass" type="password" minlength="6" required placeholder="Buat password akun">
-              </div>
-              <button type="submit" class="btn btn-primary btn-pill btn-block">Buat Akun Sekarang</button>
-            </form>`
-      }
-    `;
-    return;
-  }
-
-  // Logged-in customer view (Mobile Account Screen Style)
-  titleEl.textContent = 'Akun & Pesanan Saya';
-  const u = state.customer;
-  const avatar = safeUrl(u.avatar_url);
-  const initial = (u.full_name || u.email || 'U').charAt(0).toUpperCase();
-  const statusLabels = {
-    pending: 'Menunggu Pembayaran',
-    confirmed: 'Terkonfirmasi',
-    processing: 'Diproses',
-    shipped: 'Dikirim',
-    completed: 'Selesai',
-    cancelled: 'Dibatalkan',
-  };
-
-  body.innerHTML = `
-    <div class="account-hero">
-      <div class="account-avatar">${avatar ? `<img src="${escapeHtml(avatar)}" alt="${escapeHtml(u.full_name)}">` : escapeHtml(initial)}</div>
-      <div style="font-size:18px;font-weight:800;">${escapeHtml(u.full_name)}</div>
-      <div style="font-size:12.5px;opacity:0.9;">${escapeHtml(u.email)}</div>
-      <span class="member-pill">★ Member Kedai-Q ${u.provider === 'google' ? '• Google' : ''}</span>
-    </div>
-
-    <form id="customerProfileForm" style="margin-bottom:20px;">
-      <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:800;">Data Pengiriman Tersimpan</h3>
-      <div class="form-group">
-        <label class="form-label" for="profName">Nama Lengkap</label>
-        <input class="form-input" id="profName" required value="${escapeHtml(u.full_name || '')}">
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="profPhone">Nomor WhatsApp</label>
-        <input class="form-input" id="profPhone" type="tel" value="${escapeHtml(u.phone || '')}" placeholder="081234567890">
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="profAddr">Alamat Lengkap</label>
-        <textarea class="form-textarea" id="profAddr" style="min-height:68px;" placeholder="Alamat lengkap pengiriman...">${escapeHtml(u.address || '')}</textarea>
-      </div>
-      <button type="submit" class="btn btn-dark btn-sm btn-pill">Simpan Profil</button>
-    </form>
-
-    <div style="margin-bottom:18px;">
-      <h3 style="margin:0 0 10px;font-size:14.5px;font-weight:800;">Riwayat Pesanan Saya (${state.customerOrders.length})</h3>
-      ${
-        state.customerOrders.length
-          ? state.customerOrders
-              .map(
-                (o) => `
-                  <div class="my-order-card">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-                      <strong class="tabular-nums" style="font-size:13.5px;">${escapeHtml(o.order_code)}</strong>
-                      <span class="badge" style="background:var(--brand-tint);color:var(--brand-red);">${escapeHtml(statusLabels[o.status] || o.status)}</span>
-                    </div>
-                    <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;">${escapeHtml(formatDateTime(o.created_at))}</div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                      <strong class="tabular-nums" style="color:var(--brand-red);">${formatRupiah(o.total_amount)}</strong>
-                      <a href="${escapeHtml(buildOrderWaLink(state.settings.whatsapp, o))}" target="_blank" rel="noopener" style="font-size:12px;font-weight:700;color:var(--success);">Konfirmasi WA →</a>
-                    </div>
-                  </div>
-                `
-              )
-              .join('')
-          : `<div style="padding:14px;border-radius:12px;background:var(--bg-card-subtle);font-size:13px;color:var(--ink-muted);text-align:center;">Belum ada riwayat pesanan di akun ini.</div>`
-      }
-    </div>
-
-    <button type="button" class="btn btn-outline btn-pill btn-block" id="customerLogoutBtn" style="color:var(--danger);border-color:#FECACA;">Keluar dari Akun</button>
-  `;
-}
-
-/* ==========================================================================
-   CATALOG RENDERERS
+   HOME HERO FLOATING CARDS (ANIMATED UP & DOWN)
    ========================================================================== */
 
 function renderHeroFloatCards() {
@@ -419,50 +475,249 @@ function renderMobileShortcuts() {
     .map((c) => {
       const img = safeUrl(c.image, 'assets/images/tahu-bumbu-original.jpg');
       return `
-        <button type="button" class="shortcut-btn" data-select-cat="${escapeHtml(c.id)}">
+        <a href="menu.html?cat=${encodeURIComponent(c.id)}" class="shortcut-btn">
           <span class="shortcut-circle">
             <img src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}" loading="lazy">
           </span>
           <span class="shortcut-label">${escapeHtml(c.name)}</span>
-        </button>
+        </a>
       `;
     })
     .join('');
 }
 
-function renderCategories() {
+/* ==========================================================================
+   IMAGE 2 STYLE: AUTO-PLAY & SWIPEABLE THUMBNAIL BANNER SLIDESHOW (menu.html)
+   ========================================================================== */
+
+function initMenuSlideshow() {
+  const track = document.getElementById('menuSlidesTrack');
+  const dotsWrap = document.getElementById('slideDots');
+  const thumbsWrap = document.getElementById('slideThumbs');
+  const container = document.getElementById('menuSlideshow');
+  if (!track || !container) return;
+
+  const picked = state.products.filter((p) => p.is_bestseller || p.is_new).slice(0, 5);
+  state.slideshow.slides = picked.length ? picked : state.products.slice(0, 5);
+  state.slideshow.index = 0;
+
+  const themes = ['theme-cream', 'theme-rose', 'theme-warm'];
+
+  track.innerHTML = state.slideshow.slides
+    .map((prod, idx) => {
+      const img = safeUrl(getProductImages(prod)[0], 'assets/images/tahu-bumbu-original.jpg');
+      const disc = calcDiscountPercent(prod.price, prod.original_price);
+      const badgeLabel = prod.is_bestseller ? 'MENU FAVORIT' : disc > 0 ? `HEMAT ${disc}%` : 'MENU BARU';
+      const [t1, t2] = splitTwoToneTitle(prod.name.replace(/\s*\([^)]*\)\s*$/, ''));
+      return `
+        <div class="menu-slide ${themes[idx % themes.length]}">
+          <div>
+            <span class="menu-slide-badge">${escapeHtml(badgeLabel)}</span>
+            <h2 class="menu-slide-title">${escapeHtml(t1)}${t2 ? `<span>${escapeHtml(t2)}</span>` : ''}</h2>
+            <p class="menu-slide-desc">${escapeHtml(prod.short_desc || prod.description)}</p>
+            <div class="menu-slide-actions">
+              <button type="button" class="btn btn-primary btn-pill btn-sm" data-open-pdp="${escapeHtml(prod.id)}">Pesan Sekarang →</button>
+              <span class="menu-slide-price tabular-nums">${formatRupiah(prod.price)}</span>
+            </div>
+          </div>
+          <div class="menu-slide-visual">
+            <div class="menu-slide-imgbox no-crop-frame" data-open-pdp="${escapeHtml(prod.id)}" style="cursor:pointer;">
+              <img src="${escapeHtml(img)}" alt="${escapeHtml(prod.name)}">
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  if (dotsWrap) {
+    dotsWrap.innerHTML = state.slideshow.slides
+      .map((_, i) => `<button type="button" class="slide-dot ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}" aria-label="Slide ${i + 1}"></button>`)
+      .join('');
+  }
+
+  if (thumbsWrap) {
+    thumbsWrap.innerHTML = state.slideshow.slides
+      .map((prod, i) => {
+        const img = safeUrl(getProductImages(prod)[0], 'assets/images/tahu-bumbu-original.jpg');
+        return `
+          <button type="button" class="slide-thumb-btn ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}">
+            <span class="slide-thumb-img no-crop-frame">
+              <img src="${escapeHtml(img)}" alt="${escapeHtml(prod.name)}">
+            </span>
+            <span class="slide-thumb-text">
+              ${escapeHtml(prod.name.replace(/\s*\([^)]*\)\s*$/, ''))}
+              <span class="slide-thumb-price tabular-nums">${formatRupiah(prod.price)}</span>
+            </span>
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  const goTo = (nextIdx) => {
+    const count = state.slideshow.slides.length;
+    if (!count) return;
+    state.slideshow.index = (nextIdx + count) % count;
+    track.style.transform = `translateX(-${state.slideshow.index * 100}%)`;
+    dotsWrap?.querySelectorAll('.slide-dot').forEach((d, i) => d.classList.toggle('is-active', i === state.slideshow.index));
+    thumbsWrap?.querySelectorAll('.slide-thumb-btn').forEach((t, i) => {
+      const act = i === state.slideshow.index;
+      t.classList.toggle('is-active', act);
+      if (act && thumbsWrap.scrollWidth > thumbsWrap.clientWidth) {
+        t.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+    });
+  };
+
+  const startAuto = () => {
+    clearInterval(state.slideshow.timer);
+    if (state.slideshow.slides.length <= 1) return;
+    state.slideshow.timer = setInterval(() => goTo(state.slideshow.index + 1), 4500);
+  };
+
+  const stopAuto = () => clearInterval(state.slideshow.timer);
+
+  document.getElementById('slidePrevBtn')?.addEventListener('click', () => {
+    goTo(state.slideshow.index - 1);
+    startAuto();
+  });
+  document.getElementById('slideNextBtn')?.addEventListener('click', () => {
+    goTo(state.slideshow.index + 1);
+    startAuto();
+  });
+
+  [dotsWrap, thumbsWrap].forEach((wrap) => {
+    wrap?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-slide-to]');
+      if (!btn) return;
+      goTo(Number(btn.dataset.slideTo));
+      startAuto();
+    });
+  });
+
+  // Touch & Mouse Pointer Swipe Support
+  const onDragStart = (clientX) => {
+    state.slideshow.dragging = true;
+    state.slideshow.startX = clientX;
+    state.slideshow.deltaX = 0;
+    track.classList.add('is-dragging');
+    stopAuto();
+  };
+  const onDragMove = (clientX) => {
+    if (!state.slideshow.dragging) return;
+    state.slideshow.deltaX = clientX - state.slideshow.startX;
+    const pct = (state.slideshow.deltaX / container.clientWidth) * 100;
+    track.style.transform = `translateX(${-state.slideshow.index * 100 + pct}%)`;
+  };
+  const onDragEnd = () => {
+    if (!state.slideshow.dragging) return;
+    state.slideshow.dragging = false;
+    track.classList.remove('is-dragging');
+    if (state.slideshow.deltaX < -50) goTo(state.slideshow.index + 1);
+    else if (state.slideshow.deltaX > 50) goTo(state.slideshow.index - 1);
+    else goTo(state.slideshow.index);
+    startAuto();
+  };
+
+  container.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    onDragStart(e.clientX);
+  });
+  window.addEventListener('pointermove', (e) => onDragMove(e.clientX));
+  window.addEventListener('pointerup', onDragEnd);
+  container.addEventListener('mouseenter', stopAuto);
+  container.addEventListener('mouseleave', startAuto);
+
+  startAuto();
+}
+
+/* ==========================================================================
+   CATEGORIES, PRODUCT CARDS & BEST SELLERS
+   ========================================================================== */
+
+function renderCategories(compact = false) {
   const grid = document.getElementById('categoryGrid');
   if (!grid) return;
-  grid.innerHTML = state.categories
+  const list = compact ? state.categories.slice(0, 4) : state.categories;
+  grid.innerHTML = list
     .map((c) => {
       const img = safeUrl(c.image, 'assets/images/tahu-bumbu-original.jpg');
-      const active = state.activeCategory === c.id ? 'is-active' : '';
+      const count = state.products.filter((p) => p.category_id === c.id).length;
       return `
-        <button type="button" class="category-card ${active}" data-select-cat="${escapeHtml(c.id)}">
+        <a href="menu.html?cat=${encodeURIComponent(c.id)}" class="category-card">
           <div class="category-card-img no-crop-frame">
             <img src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}" loading="lazy">
           </div>
           <div class="category-card-body">
             <span class="category-card-title">${escapeHtml(c.name)}</span>
-            <span class="category-card-cta">Lihat →</span>
+            <span class="cat-count-pill tabular-nums">${count} menu</span>
           </div>
-        </button>
+        </a>
       `;
     })
     .join('');
 }
 
-function renderFilterPills() {
-  const wrap = document.getElementById('filterPills');
-  if (!wrap) return;
-  const pills = [
-    `<button type="button" class="filter-pill ${state.activeCategory === 'all' ? 'is-active' : ''}" data-select-cat="all">Semua Menu</button>`,
-    ...state.categories.map(
-      (c) =>
-        `<button type="button" class="filter-pill ${state.activeCategory === c.id ? 'is-active' : ''}" data-select-cat="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`
-    ),
+function renderCircleCategories() {
+  const row = document.getElementById('circleCategoryRow');
+  if (!row) return;
+  const allImg = state.settings?.hero_image || 'assets/images/hero-tahu-bumbu.jpg';
+  const items = [
+    `<button type="button" class="circle-cat-item ${state.activeCategory === 'all' ? 'is-active' : ''}" data-select-cat="all">
+      <span class="circle-cat-ring"><img src="${escapeHtml(safeUrl(allImg))}" alt="Semua"></span>
+      <span class="circle-cat-label">Semua</span>
+    </button>`,
+    ...state.categories.map((c) => {
+      const img = safeUrl(c.image, 'assets/images/tahu-bumbu-original.jpg');
+      return `
+        <button type="button" class="circle-cat-item ${state.activeCategory === c.id ? 'is-active' : ''}" data-select-cat="${escapeHtml(c.id)}">
+          <span class="circle-cat-ring"><img src="${escapeHtml(img)}" alt="${escapeHtml(c.name)}" loading="lazy"></span>
+          <span class="circle-cat-label">${escapeHtml(c.name)}</span>
+        </button>
+      `;
+    }),
   ];
-  wrap.innerHTML = pills.join('');
+  row.innerHTML = items.join('');
+}
+
+function productCardHtml(p) {
+  const img = safeUrl(getProductImages(p)[0], 'assets/images/tahu-bumbu-original.jpg');
+  const disc = calcDiscountPercent(p.price, p.original_price);
+  return `
+    <article class="product-card">
+      <div class="product-card-media no-crop-frame" data-open-pdp="${escapeHtml(p.id)}">
+        <div class="badge-stack">
+          ${p.is_bestseller ? `<span class="badge badge-discount">TERLARIS</span>` : ''}
+          ${!p.is_bestseller && p.is_new ? `<span class="badge badge-bestseller">BARU</span>` : ''}
+          ${disc > 0 ? `<span class="badge" style="background:#FFF0EE;color:var(--brand-red);">-${disc}%</span>` : ''}
+        </div>
+        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" loading="lazy">
+      </div>
+      <h3 class="product-card-title" data-open-pdp="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3>
+      <p class="product-card-sub">${escapeHtml(p.short_desc || p.description)}</p>
+      <div class="rating-meta" style="margin-bottom:6px;">
+        <span class="star-icon">★</span>
+        <span>${Number(p.rating || 4.9).toFixed(1)}</span>
+        <span>(${p.sold_count || 0} terjual)</span>
+      </div>
+      <div class="product-card-footer">
+        <div>
+          <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
+          ${p.original_price && p.original_price > p.price ? `<span class="price-old tabular-nums" style="display:block;">${formatRupiah(p.original_price)}</span>` : ''}
+        </div>
+        <button type="button" class="add-circle-btn" data-quick-add="${escapeHtml(p.id)}" aria-label="Tambah ${escapeHtml(p.name)} ke keranjang" title="Tambah ke keranjang">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+function renderHomeFeaturedProducts() {
+  const grid = document.getElementById('homeFeaturedGrid');
+  if (!grid) return;
+  grid.innerHTML = state.products.slice(0, 4).map(productCardHtml).join('');
 }
 
 function getFilteredProducts() {
@@ -479,61 +734,36 @@ function getFilteredProducts() {
   });
 }
 
-function renderProducts() {
+function renderMenuProducts() {
   const grid = document.getElementById('productGrid');
   if (!grid) return;
   const items = getFilteredProducts();
+  const countEl = document.getElementById('menuResultCount');
+  if (countEl) {
+    const catName =
+      state.activeCategory === 'all'
+        ? 'Semua kategori'
+        : state.categories.find((c) => c.id === state.activeCategory)?.name || 'Kategori';
+    countEl.textContent = `${items.length} menu ditemukan • ${catName}`;
+  }
 
   if (!items.length) {
     grid.innerHTML = `
       <div style="grid-column:1/-1;text-align:center;padding:40px 16px;color:var(--ink-muted);border:1px dashed var(--border-input);border-radius:16px;">
         <strong>Menu tidak ditemukan.</strong><br>
-        <span style="font-size:13px;">Coba kata kunci lain atau pilih kategori "Semua Menu".</span>
+        <span style="font-size:13px;">Coba kata kunci lain atau pilih kategori "Semua".</span>
       </div>
     `;
     return;
   }
-
-  grid.innerHTML = items
-    .map((p) => {
-      const img = safeUrl(getProductImages(p)[0], 'assets/images/tahu-bumbu-original.jpg');
-      const disc = calcDiscountPercent(p.price, p.original_price);
-      const soldLabel = p.sold_count ? `(${p.sold_count} terjual)` : '';
-      return `
-        <article class="product-card">
-          <div class="product-card-media no-crop-frame" data-open-pdp="${escapeHtml(p.id)}">
-            <div class="badge-stack">
-              ${disc > 0 ? `<span class="badge badge-discount">-${disc}%</span>` : ''}
-              ${p.is_new ? `<span class="badge badge-new">Baru</span>` : ''}
-            </div>
-            <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" loading="lazy">
-          </div>
-          <h3 class="product-card-title" data-open-pdp="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3>
-          <div class="product-price-row">
-            <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
-            ${p.original_price && p.original_price > p.price ? `<span class="price-old tabular-nums">${formatRupiah(p.original_price)}</span>` : ''}
-          </div>
-          <div class="product-card-footer">
-            <span class="rating-meta">
-              <span class="star-icon">★</span>
-              <span>${Number(p.rating || 4.9).toFixed(1)}</span>
-              <span>${escapeHtml(soldLabel)}</span>
-            </span>
-            <button type="button" class="add-circle-btn" data-quick-add="${escapeHtml(p.id)}" aria-label="Tambah ${escapeHtml(p.name)} ke keranjang" title="Tambah ke keranjang">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            </button>
-          </div>
-        </article>
-      `;
-    })
-    .join('');
+  grid.innerHTML = items.map(productCardHtml).join('');
 }
 
-function renderBestSellers() {
+function renderBestSellers(limit = 3) {
   const grid = document.getElementById('bestsellerGrid');
   if (!grid) return;
-  const best = state.products.filter((p) => p.is_bestseller).slice(0, 3);
-  const list = best.length ? best : state.products.slice(0, 3);
+  const best = state.products.filter((p) => p.is_bestseller);
+  const list = (best.length ? best : state.products).slice(0, limit);
 
   grid.innerHTML = list
     .map((p) => {
@@ -555,8 +785,8 @@ function renderBestSellers() {
             <div class="rating-meta"><span class="star-icon">★</span> ${Number(p.rating || 4.9).toFixed(1)} • ${p.sold_count || 0} terjual</div>
             <p class="bestseller-desc">${escapeHtml(p.short_desc || p.description)}</p>
             <div class="bestseller-actions">
-              <button type="button" class="btn btn-dark btn-sm" style="flex:1;" data-quick-add="${escapeHtml(p.id)}">+ Pesan Cepat</button>
-              <button type="button" class="btn btn-outline btn-sm" data-open-pdp="${escapeHtml(p.id)}">Detail</button>
+              <button type="button" class="btn btn-primary btn-sm btn-pill" style="flex:1;" data-quick-add="${escapeHtml(p.id)}">+ Pesan Cepat</button>
+              <button type="button" class="btn btn-outline btn-sm btn-pill" data-open-pdp="${escapeHtml(p.id)}">Detail</button>
             </div>
           </div>
         </article>
@@ -584,8 +814,59 @@ function renderTestimonials() {
     .join('');
 }
 
+function renderPaymentMethodsShowcase() {
+  const el = document.getElementById('paymentMethodsShowcase');
+  if (!el) return;
+  const banksOk = hasActiveBanks();
+  const qrisOk = hasActiveQris();
+
+  if (!banksOk && !qrisOk) {
+    el.innerHTML = `
+      <div class="contact-card" style="text-align:center;">
+        <strong style="display:block;font-size:15px;margin-bottom:4px;">Pembayaran Dikonfirmasi Langsung via WhatsApp</strong>
+        <p style="margin:0;font-size:13.5px;color:var(--ink-muted);">Silakan selesaikan checkout lalu hubungi WhatsApp <strong>${escapeHtml(state.settings?.whatsapp || '0819 3028 4485')}</strong> untuk info rekening / QRIS aktif.</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = `<div class="two-col" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">`;
+  if (banksOk) {
+    html += `
+      <div class="contact-card">
+        <h3 style="margin:0 0 10px;font-size:16px;">Transfer Bank Resmi</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${state.banks
+            .map(
+              (b) => `
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--border-subtle);border-radius:12px;">
+                  <img class="bank-logo-img" src="${escapeHtml(getBankLogoPath(b.bank_code))}" alt="${escapeHtml(b.bank_name)}">
+                  <div>
+                    <strong style="display:block;font-size:13.5px;">${escapeHtml(b.bank_name)}</strong>
+                    <span class="tabular-nums" style="font-size:12.5px;color:var(--ink-secondary);">${escapeHtml(b.account_number)} • a.n. ${escapeHtml(b.account_holder)}</span>
+                  </div>
+                </div>
+              `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+  if (qrisOk) {
+    html += `
+      <div class="contact-card" style="text-align:center;">
+        <h3 style="margin:0 0 10px;font-size:16px;">QRIS (${escapeHtml(state.settings.qris_merchant_name || 'Kedai-Q')})</h3>
+        <img src="${escapeHtml(safeUrl(state.settings.qris_image))}" alt="QRIS Kedai-Q" style="max-width:200px;width:100%;height:auto;margin:0 auto;border-radius:12px;border:1px solid var(--border-subtle);cursor:zoom-in;" data-open-lightbox="${escapeHtml(safeUrl(state.settings.qris_image))}">
+      </div>
+    `;
+  }
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
 /* ==========================================================================
-   PRODUCT DETAIL MODAL (PDP — ZERO-CROP GALLERY + FULL DESCRIPTION)
+   PDP MODAL, CART DRAWER & 3-STEP CHECKOUT
    ========================================================================== */
 
 function openPdp(productId) {
@@ -640,7 +921,7 @@ function renderPdp() {
           <span>★ Pilihan Kedai-Q</span>
           <span>Foto Asli Tanpa Crop • Kemasan Higienis</span>
         </div>
-        <h3 style="margin:0 0 8px;font-size:20px;font-weight:800;line-height:1.25;">${escapeHtml(prod.name)}</h3>
+        <h3 style="margin:0 0 8px;font-size:20px;font-weight:700;line-height:1.25;">${escapeHtml(prod.name)}</h3>
         <div class="rating-meta" style="margin-bottom:10px;">
           <span class="star-icon">★★★★★</span>
           <span><strong>${Number(prod.rating || 4.9).toFixed(1)}</strong> • ${prod.sold_count || 0} terjual • Berat ±${prod.weight_gram || 250}gr</span>
@@ -694,10 +975,6 @@ function renderPdp() {
   `;
 }
 
-/* ==========================================================================
-   CART MANAGEMENT
-   ========================================================================== */
-
 function addToCart(productId, variant = '', qty = 1, openDrawerAfter = false) {
   const prod = state.products.find((p) => p.id === productId);
   if (!prod) return;
@@ -705,9 +982,8 @@ function addToCart(productId, variant = '', qty = 1, openDrawerAfter = false) {
   const key = `${prod.id}::${chosenVariant}`;
   const existing = state.cart.find((item) => item.key === key);
 
-  if (existing) {
-    existing.qty += qty;
-  } else {
+  if (existing) existing.qty += qty;
+  else {
     state.cart.push({
       key,
       productId: prod.id,
@@ -720,18 +996,14 @@ function addToCart(productId, variant = '', qty = 1, openDrawerAfter = false) {
   }
   saveCart();
   showToast(`${prod.name} ditambahkan ke keranjang`, 'success');
-  if (openDrawerAfter) {
-    openCartDrawer();
-  }
+  if (openDrawerAfter) openCartDrawer();
 }
 
 function updateCartQty(key, delta) {
   const idx = state.cart.findIndex((i) => i.key === key);
   if (idx === -1) return;
   state.cart[idx].qty += delta;
-  if (state.cart[idx].qty <= 0) {
-    state.cart.splice(idx, 1);
-  }
+  if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
   saveCart();
   renderCartDrawer();
 }
@@ -755,7 +1027,7 @@ function renderCartDrawer() {
         <div style="font-size:40px;margin-bottom:10px;">🛒</div>
         <strong style="color:var(--ink-primary);display:block;margin-bottom:4px;">Keranjang masih kosong</strong>
         <p style="font-size:13px;margin:0 0 18px;">Yuk pilih menu Tahu Bumbu Kedai-Q favoritmu dulu!</p>
-        <button type="button" class="btn btn-primary btn-pill btn-sm" data-close-modal="cartOverlay">Lihat Menu</button>
+        <a href="menu.html" class="btn btn-primary btn-pill btn-sm">Lihat Menu</a>
       </div>
     `;
     footer.innerHTML = '';
@@ -786,19 +1058,14 @@ function renderCartDrawer() {
     )
     .join('');
 
-  const total = getCartTotal();
   footer.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <span style="font-size:14px;color:var(--ink-secondary);font-weight:600;">Total Belanja</span>
-      <strong class="tabular-nums" style="font-size:20px;color:var(--brand-red);">${formatRupiah(total)}</strong>
+      <strong class="tabular-nums" style="font-size:20px;color:var(--brand-red);">${formatRupiah(getCartTotal())}</strong>
     </div>
     <button type="button" class="btn btn-primary btn-pill btn-block" id="proceedCheckoutBtn">Lanjut ke Checkout →</button>
   `;
 }
-
-/* ==========================================================================
-   3-STEP CHECKOUT & CONDITIONAL PAYMENT (BANK WITH LOGOS / QRIS -> WA)
-   ========================================================================== */
 
 function openCheckout() {
   if (!state.cart.length) {
@@ -808,13 +1075,6 @@ function openCheckout() {
   closeOverlay('cartOverlay');
   state.checkout.step = 1;
   state.checkout.placedOrder = null;
-
-  // Auto-fill from logged-in Google/Gmail customer profile if available
-  if (state.customer) {
-    if (!state.checkout.customerName) state.checkout.customerName = state.customer.full_name || '';
-    if (!state.checkout.customerPhone) state.checkout.customerPhone = state.customer.phone || '';
-    if (!state.checkout.customerAddress) state.checkout.customerAddress = state.customer.address || '';
-  }
 
   if (hasActiveBanks()) {
     state.checkout.paymentMethod = 'bank';
@@ -834,22 +1094,9 @@ function openCheckout() {
 function renderStepper(step) {
   const item = (n, label) => {
     const cls = step > n ? 'is-done' : step === n ? 'is-active' : '';
-    return `
-      <div class="stepper-item ${cls}">
-        <span class="stepper-circle">${step > n ? '✓' : n}</span>
-        <span>${label}</span>
-      </div>
-    `;
+    return `<div class="stepper-item ${cls}"><span class="stepper-circle">${step > n ? '✓' : n}</span><span>${label}</span></div>`;
   };
-  return `
-    <div class="stepper">
-      ${item(1, 'Data')}
-      <span class="stepper-line"></span>
-      ${item(2, 'Bayar')}
-      <span class="stepper-line"></span>
-      ${item(3, 'Konfirmasi WA')}
-    </div>
-  `;
+  return `<div class="stepper">${item(1, 'Data')}<span class="stepper-line"></span>${item(2, 'Bayar')}<span class="stepper-line"></span>${item(3, 'Konfirmasi WA')}</div>`;
 }
 
 function renderCheckout() {
@@ -861,16 +1108,6 @@ function renderCheckout() {
     titleEl.textContent = 'Checkout — Data Pengiriman';
     wrap.innerHTML = `
       ${renderStepper(1)}
-      ${
-        !state.customer
-          ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:#FFF8F5;border:1px solid #FFD8C7;margin-bottom:14px;font-size:12.5px;">
-              <span>Punya akun Google/Gmail? Masuk agar pesanan tersimpan.</span>
-              <button type="button" class="btn btn-outline btn-sm btn-pill" data-open-account>Masuk</button>
-            </div>`
-          : `<div style="padding:8px 12px;border-radius:10px;background:var(--success-bg);color:#166534;font-size:12px;font-weight:700;margin-bottom:14px;">
-              ✓ Login sebagai ${escapeHtml(state.customer.email)} — pesanan otomatis tersimpan ke akun Anda.
-            </div>`
-      }
       <form id="checkoutStep1Form">
         <div class="form-group">
           <label class="form-label" for="coName">Nama Lengkap *</label>
@@ -888,16 +1125,14 @@ function renderCheckout() {
           <label class="form-label" for="coNotes">Catatan Pesanan (Opsional)</label>
           <input class="form-input" id="coNotes" placeholder="Contoh: Bumbu dipisah, kirim sore" value="${escapeHtml(state.checkout.notes)}">
         </div>
-
         <div class="payment-instruction-card" style="margin-top:16px;">
           <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Ringkasan (${state.cart.reduce((s, i) => s + i.qty, 0)} item)</div>
           ${state.cart
             .map(
-              (i) =>
-                `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;color:var(--ink-secondary);">
-                  <span>${escapeHtml(i.name)}${i.variant ? ` (${escapeHtml(i.variant)})` : ''} ×${i.qty}</span>
-                  <strong class="tabular-nums">${formatRupiah(i.price * i.qty)}</strong>
-                </div>`
+              (i) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;color:var(--ink-secondary);">
+                <span>${escapeHtml(i.name)}${i.variant ? ` (${escapeHtml(i.variant)})` : ''} ×${i.qty}</span>
+                <strong class="tabular-nums">${formatRupiah(i.price * i.qty)}</strong>
+              </div>`
             )
             .join('')}
           <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border-subtle);padding-top:8px;margin-top:8px;font-size:15px;">
@@ -905,7 +1140,6 @@ function renderCheckout() {
             <strong class="tabular-nums" style="color:var(--brand-red);">${formatRupiah(total)}</strong>
           </div>
         </div>
-
         <button type="submit" class="btn btn-primary btn-pill btn-block">Lanjut ke Pembayaran →</button>
       </form>
     `;
@@ -916,36 +1150,33 @@ function renderCheckout() {
     titleEl.textContent = 'Checkout — Metode Pembayaran';
     const banksAvailable = hasActiveBanks();
     const qrisAvailable = hasActiveQris();
-
     let paymentHtml = '';
 
     if (banksAvailable) {
-      const selectedBank = state.checkout.paymentMethod === 'bank';
+      const sel = state.checkout.paymentMethod === 'bank';
       paymentHtml += `
-        <div class="pay-option-card ${selectedBank ? 'is-selected' : ''}" data-choose-pay="bank">
+        <div class="pay-option-card ${sel ? 'is-selected' : ''}" data-choose-pay="bank">
           <div class="pay-option-head">
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:800;font-size:14.5px;">
-              <input type="radio" name="payMethod" value="bank" ${selectedBank ? 'checked' : ''}>
+              <input type="radio" name="payMethod" value="bank" ${sel ? 'checked' : ''}>
               <span>Transfer Bank Manual</span>
             </label>
             <span style="font-size:11.5px;font-weight:700;color:var(--brand-orange);">${state.banks.length} Bank Tersedia</span>
           </div>
           ${
-            selectedBank
+            sel
               ? `<div class="bank-choice-list">
                   ${state.banks
                     .map((b) => {
                       const isSel = state.checkout.selectedBankId === b.id;
-                      return `
-                        <div class="bank-choice-item ${isSel ? 'is-selected' : ''}" data-choose-bank="${escapeHtml(b.id)}">
-                          <input type="radio" name="bankAccount" value="${escapeHtml(b.id)}" ${isSel ? 'checked' : ''}>
-                          <img class="bank-logo-img" src="${escapeHtml(getBankLogoPath(b.bank_code))}" alt="${escapeHtml(b.bank_name)}">
-                          <div style="flex:1;min-width:0;">
-                            <div style="font-size:13.5px;font-weight:800;">${escapeHtml(b.bank_name)}</div>
-                            <div class="tabular-nums" style="font-size:12.5px;color:var(--ink-secondary);">${escapeHtml(b.account_number)} • a.n. ${escapeHtml(b.account_holder)}</div>
-                          </div>
+                      return `<div class="bank-choice-item ${isSel ? 'is-selected' : ''}" data-choose-bank="${escapeHtml(b.id)}">
+                        <input type="radio" name="bankAccount" value="${escapeHtml(b.id)}" ${isSel ? 'checked' : ''}>
+                        <img class="bank-logo-img" src="${escapeHtml(getBankLogoPath(b.bank_code))}" alt="${escapeHtml(b.bank_name)}">
+                        <div style="flex:1;min-width:0;">
+                          <div style="font-size:13.5px;font-weight:800;">${escapeHtml(b.bank_name)}</div>
+                          <div class="tabular-nums" style="font-size:12.5px;color:var(--ink-secondary);">${escapeHtml(b.account_number)} • a.n. ${escapeHtml(b.account_holder)}</div>
                         </div>
-                      `;
+                      </div>`;
                     })
                     .join('')}
                 </div>`
@@ -956,21 +1187,17 @@ function renderCheckout() {
     }
 
     if (qrisAvailable) {
-      const selectedQris = state.checkout.paymentMethod === 'qris';
+      const sel = state.checkout.paymentMethod === 'qris';
       paymentHtml += `
-        <div class="pay-option-card ${selectedQris ? 'is-selected' : ''}" data-choose-pay="qris">
+        <div class="pay-option-card ${sel ? 'is-selected' : ''}" data-choose-pay="qris">
           <div class="pay-option-head">
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:800;font-size:14.5px;">
-              <input type="radio" name="payMethod" value="qris" ${selectedQris ? 'checked' : ''}>
+              <input type="radio" name="payMethod" value="qris" ${sel ? 'checked' : ''}>
               <span>QRIS (Semua E-Wallet &amp; m-Banking)</span>
             </label>
             <span class="badge badge-discount" style="background:var(--brand-orange);">QRIS Aktif</span>
           </div>
-          ${
-            selectedQris
-              ? `<p style="margin:10px 0 0;font-size:12.5px;color:var(--ink-muted);">Kode QRIS <strong>${escapeHtml(state.settings.qris_merchant_name || 'Kedai-Q')}</strong> akan langsung tampil di langkah berikutnya agar bisa Anda scan / unduh.</p>`
-              : ''
-          }
+          ${sel ? `<p style="margin:10px 0 0;font-size:12.5px;color:var(--ink-muted);">Kode QRIS <strong>${escapeHtml(state.settings.qris_merchant_name || 'Kedai-Q')}</strong> akan langsung tampil di langkah berikutnya.</p>` : ''}
         </div>
       `;
     }
@@ -979,18 +1206,14 @@ function renderCheckout() {
       paymentHtml = `
         <div class="payment-instruction-card" style="background:#FFF8F5;border-color:#FFD2BF;">
           <strong style="display:block;margin-bottom:6px;color:var(--brand-red);">Konfirmasi Pembayaran Langsung via WhatsApp</strong>
-          <p style="margin:0;font-size:13px;color:var(--ink-secondary);">
-            Klik <strong>Buat Pesanan</strong> di bawah, lalu lanjutkan ke WhatsApp resmi Kedai-Q (<strong>${escapeHtml(state.settings.whatsapp)}</strong>) untuk mendapatkan info pembayaran &amp; ongkir langsung dari admin.
-          </p>
+          <p style="margin:0;font-size:13px;color:var(--ink-secondary);">Klik <strong>Buat Pesanan</strong> lalu lanjutkan ke WhatsApp resmi Kedai-Q (<strong>${escapeHtml(state.settings.whatsapp)}</strong>) untuk mendapatkan info pembayaran &amp; ongkir.</p>
         </div>
       `;
     }
 
     wrap.innerHTML = `
       ${renderStepper(2)}
-      <p style="margin:0 0 14px;font-size:13px;color:var(--ink-muted);">
-        Tanpa payment gateway tambahan. Setelah klik <strong>Buat Pesanan</strong>, silakan bayar lalu konfirmasi ke WhatsApp kami.
-      </p>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--ink-muted);">Tanpa payment gateway tambahan. Setelah klik <strong>Buat Pesanan</strong>, bayar lalu konfirmasi ke WhatsApp kami.</p>
       ${paymentHtml}
       <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0;padding:12px 14px;background:var(--bg-card-subtle);border-radius:12px;">
         <span style="font-size:13.5px;font-weight:600;">Total Pembayaran</span>
@@ -1004,7 +1227,6 @@ function renderCheckout() {
     return;
   }
 
-  // STEP 3: PAYMENT INSTRUCTION & WHATSAPP CONFIRMATION
   const order = state.checkout.placedOrder;
   if (!order) return;
   titleEl.textContent = 'Instruksi Pembayaran';
@@ -1042,26 +1264,18 @@ function renderCheckout() {
       </div>
     `;
   } else {
-    detailPaymentHtml = `
-      <div class="payment-instruction-card">
-        <p style="margin:0;font-size:13px;color:var(--ink-secondary);">Klik tombol WhatsApp di bawah untuk langsung mengirim rincian pesanan Anda ke admin Kedai-Q dan mendapatkan instruksi pembayaran.</p>
-      </div>
-    `;
+    detailPaymentHtml = `<div class="payment-instruction-card"><p style="margin:0;font-size:13px;color:var(--ink-secondary);">Klik tombol WhatsApp di bawah untuk mengirim rincian pesanan ke admin Kedai-Q.</p></div>`;
   }
 
   wrap.innerHTML = `
     ${renderStepper(3)}
     <div class="order-success-hero">
-      <div class="success-check">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
+      <div class="success-check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
       <h3 style="margin:0 0 4px;font-size:20px;font-weight:800;">Pesanan Berhasil Dibuat!</h3>
       <p style="margin:0;font-size:13px;color:var(--ink-muted);">Kode Pesanan: <strong class="tabular-nums" style="color:var(--ink-primary);">${escapeHtml(order.order_code)}</strong></p>
       <div style="margin-top:10px;font-size:22px;font-weight:900;color:var(--brand-red);" class="tabular-nums">${formatRupiah(order.total_amount)}</div>
     </div>
-
     ${detailPaymentHtml}
-
     <a href="${escapeHtml(waConfirmLink)}" target="_blank" rel="noopener" class="btn btn-wa btn-pill btn-block" style="margin-bottom:10px;">
       Konfirmasi Pembayaran via WhatsApp (${escapeHtml(state.settings.whatsapp)})
     </a>
@@ -1075,48 +1289,32 @@ async function handlePlaceOrder() {
     btn.disabled = true;
     btn.textContent = 'Memproses pesanan...';
   }
-
   const method = state.checkout.paymentMethod || 'wa_only';
   const chosenBank =
     method === 'bank' ? state.banks.find((b) => b.id === state.checkout.selectedBankId) || state.banks[0] : null;
 
-  const orderPayload = {
-    user_id: state.customer?.id || null,
-    order_code: generateOrderCode(),
-    customer_name: state.checkout.customerName,
-    customer_phone: state.checkout.customerPhone,
-    customer_address: state.checkout.customerAddress,
-    notes: state.checkout.notes,
-    payment_method: chosenBank ? 'bank' : method === 'qris' && hasActiveQris() ? 'qris' : 'wa_only',
-    bank_code: chosenBank ? chosenBank.bank_code : '',
-    bank_name: chosenBank ? chosenBank.bank_name : '',
-    bank_account_number: chosenBank ? chosenBank.account_number : '',
-    bank_account_holder: chosenBank ? chosenBank.account_holder : '',
-    items_json: state.cart.map((i) => ({
-      product_id: i.productId,
-      name: i.name,
-      variant: i.variant,
-      price: i.price,
-      qty: i.qty,
-      subtotal: i.price * i.qty,
-    })),
-    total_amount: getCartTotal(),
-  };
-
   try {
-    const saved = await createOrder(orderPayload);
-    if (state.customer) {
-      saveCustomerProfile({
-        full_name: state.checkout.customerName,
-        phone: state.checkout.customerPhone,
-        address: state.checkout.customerAddress,
-      }).then((updated) => {
-        if (updated) {
-          state.customer = updated;
-          renderAccountHeaderSlot();
-        }
-      }).catch(() => {});
-    }
+    const saved = await createOrder({
+      order_code: generateOrderCode(),
+      customer_name: state.checkout.customerName,
+      customer_phone: state.checkout.customerPhone,
+      customer_address: state.checkout.customerAddress,
+      notes: state.checkout.notes,
+      payment_method: chosenBank ? 'bank' : method === 'qris' && hasActiveQris() ? 'qris' : 'wa_only',
+      bank_code: chosenBank ? chosenBank.bank_code : '',
+      bank_name: chosenBank ? chosenBank.bank_name : '',
+      bank_account_number: chosenBank ? chosenBank.account_number : '',
+      bank_account_holder: chosenBank ? chosenBank.account_holder : '',
+      items_json: state.cart.map((i) => ({
+        product_id: i.productId,
+        name: i.name,
+        variant: i.variant,
+        price: i.price,
+        qty: i.qty,
+        subtotal: i.price * i.qty,
+      })),
+      total_amount: getCartTotal(),
+    });
     state.checkout.placedOrder = saved;
     state.checkout.step = 3;
     state.cart = [];
@@ -1134,7 +1332,7 @@ async function handlePlaceOrder() {
 }
 
 /* ==========================================================================
-   OVERLAYS & EVENT LISTENERS
+   OVERLAYS & EVENTS
    ========================================================================== */
 
 function openOverlay(id) {
@@ -1149,16 +1347,8 @@ function closeOverlay(id) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.remove('is-open');
-    if (!document.querySelector('.overlay.is-open')) {
-      document.body.style.overflow = '';
-    }
+    if (!document.querySelector('.overlay.is-open')) document.body.style.overflow = '';
   }
-}
-
-function openLightbox(src) {
-  const img = document.getElementById('lightboxImg');
-  img.src = src;
-  openOverlay('lightboxOverlay');
 }
 
 function bindGlobalEvents() {
@@ -1168,14 +1358,14 @@ function bindGlobalEvents() {
     const mIn = document.getElementById('mobileSearchInput');
     if (dIn && dIn.value !== val) dIn.value = val;
     if (mIn && mIn.value !== val) mIn.value = val;
-    renderProducts();
+    if (PAGE === 'menu') renderMenuProducts();
   };
 
   document.getElementById('desktopSearchInput')?.addEventListener('input', (e) => syncSearch(e.target.value));
-  document.getElementById('mobileSearchInput')?.addEventListener('input', (e) => {
-    syncSearch(e.target.value);
-    if (e.target.value.trim().length >= 2) {
-      document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('mobileSearchInput')?.addEventListener('input', (e) => syncSearch(e.target.value));
+  document.getElementById('mobileSearchInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && PAGE === 'home') {
+      window.location.href = `menu.html?q=${encodeURIComponent(e.target.value.trim())}`;
     }
   });
 
@@ -1183,25 +1373,14 @@ function bindGlobalEvents() {
     document.getElementById(id)?.addEventListener('click', openCartDrawer);
   });
 
-  document.getElementById('resetCatLink')?.addEventListener('click', () => {
-    state.activeCategory = 'all';
-    renderCategories();
-    renderFilterPills();
-    renderProducts();
-  });
-
   document.getElementById('lightboxCloseBtn')?.addEventListener('click', () => closeOverlay('lightboxOverlay'));
-
   document.querySelectorAll('.overlay').forEach((ov) => {
     ov.addEventListener('click', (e) => {
       if (e.target === ov) closeOverlay(ov.id);
     });
   });
-
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      document.querySelectorAll('.overlay.is-open').forEach((ov) => closeOverlay(ov.id));
-    }
+    if (e.key === 'Escape') document.querySelectorAll('.overlay.is-open').forEach((ov) => closeOverlay(ov.id));
   });
 
   document.addEventListener('click', async (e) => {
@@ -1211,63 +1390,22 @@ function bindGlobalEvents() {
       return;
     }
 
-    if (e.target.closest('[data-open-account]')) {
-      e.preventDefault();
-      closeOverlay('checkoutOverlay');
-      openAccountModal();
-      return;
-    }
-
-    const authTabBtn = e.target.closest('[data-auth-tab]');
-    if (authTabBtn) {
-      state.authTab = authTabBtn.dataset.authTab;
-      renderAccountModal();
-      return;
-    }
-
-    if (e.target.closest('#googleAuthBtn')) {
-      try {
-        if (state.mode === 'local') {
-          const email = prompt('Simulasi Preview Lokal — Masukkan alamat Gmail Anda:', 'pelanggan@gmail.com');
-          if (!email) return;
-          const res = await signInWithGoogleCustomer(email, email.split('@')[0]);
-          state.customer = res.user;
-          renderAccountHeaderSlot();
-          state.customerOrders = await getCustomerOrders();
-          renderAccountModal();
-          showToast('Berhasil masuk dengan Gmail (Mode Preview Lokal).', 'success');
-        } else {
-          await signInWithGoogleCustomer();
-        }
-      } catch (err) {
-        showToast('Gagal login Google: ' + (err.message || 'Periksa konfigurasi Google Provider di Supabase'), 'error');
-      }
-      return;
-    }
-
-    if (e.target.closest('#customerLogoutBtn')) {
-      await signOutCustomer();
-      state.customer = null;
-      state.customerOrders = [];
-      renderAccountHeaderSlot();
-      renderAccountModal();
-      showToast('Berhasil keluar dari akun.', 'success');
-      return;
-    }
-
     const lightboxTrigger = e.target.closest('[data-open-lightbox]');
     if (lightboxTrigger) {
-      openLightbox(lightboxTrigger.dataset.openLightbox);
+      document.getElementById('lightboxImg').src = lightboxTrigger.dataset.openLightbox;
+      openOverlay('lightboxOverlay');
       return;
     }
 
     const catTrigger = e.target.closest('[data-select-cat]');
-    if (catTrigger) {
+    if (catTrigger && PAGE === 'menu') {
       state.activeCategory = catTrigger.dataset.selectCat;
-      renderCategories();
-      renderFilterPills();
-      renderProducts();
-      document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      renderCircleCategories();
+      renderMenuProducts();
+      const url = new URL(window.location.href);
+      if (state.activeCategory === 'all') url.searchParams.delete('cat');
+      else url.searchParams.set('cat', state.activeCategory);
+      window.history.replaceState({}, '', url);
       return;
     }
 
@@ -1366,14 +1504,13 @@ function bindGlobalEvents() {
     }
   });
 
-  document.addEventListener('submit', async (e) => {
+  document.addEventListener('submit', (e) => {
     if (e.target.id === 'checkoutStep1Form') {
       e.preventDefault();
       state.checkout.customerName = document.getElementById('coName').value.trim();
       state.checkout.customerPhone = document.getElementById('coPhone').value.trim();
       state.checkout.customerAddress = document.getElementById('coAddress').value.trim();
       state.checkout.notes = document.getElementById('coNotes').value.trim();
-
       if (state.checkout.customerName.length < 2 || state.checkout.customerPhone.length < 6) {
         showToast('Mohon lengkapi nama dan nomor WhatsApp dengan benar.', 'error');
         return;
@@ -1383,61 +1520,16 @@ function bindGlobalEvents() {
       return;
     }
 
-    if (e.target.id === 'customerLoginForm') {
+    if (e.target.id === 'contactWaForm') {
       e.preventDefault();
-      try {
-        const email = document.getElementById('custLoginEmail').value;
-        const pass = document.getElementById('custLoginPass').value;
-        state.customer = await signInCustomerWithEmail(email, pass);
-        state.customerOrders = await getCustomerOrders();
-        renderAccountHeaderSlot();
-        renderAccountModal();
-        showToast('Berhasil masuk!', 'success');
-      } catch (err) {
-        showToast(err.message || 'Gagal masuk.', 'error');
-      }
-      return;
-    }
-
-    if (e.target.id === 'customerSignupForm') {
-      e.preventDefault();
-      try {
-        const res = await signUpCustomerWithEmail({
-          full_name: document.getElementById('custRegName').value,
-          email: document.getElementById('custRegEmail').value,
-          phone: document.getElementById('custRegPhone').value,
-          password: document.getElementById('custRegPass').value,
-        });
-        if (res.needsVerification) {
-          showToast('Pendaftaran berhasil! Silakan cek inbox Gmail Anda untuk verifikasi.', 'success');
-          state.authTab = 'login';
-          renderAccountModal();
-        } else {
-          state.customer = res.user;
-          state.customerOrders = await getCustomerOrders();
-          renderAccountHeaderSlot();
-          renderAccountModal();
-          showToast('Akun Gmail berhasil dibuat!', 'success');
-        }
-      } catch (err) {
-        showToast(err.message || 'Gagal mendaftar.', 'error');
-      }
-      return;
-    }
-
-    if (e.target.id === 'customerProfileForm') {
-      e.preventDefault();
-      try {
-        state.customer = await saveCustomerProfile({
-          full_name: document.getElementById('profName').value,
-          phone: document.getElementById('profPhone').value,
-          address: document.getElementById('profAddr').value,
-        });
-        renderAccountHeaderSlot();
-        showToast('Profil pengiriman berhasil disimpan!', 'success');
-      } catch (err) {
-        showToast(err.message || 'Gagal menyimpan profil.', 'error');
-      }
+      const name = document.getElementById('ctName').value.trim();
+      const topic = document.getElementById('ctTopic').value;
+      const msg = document.getElementById('ctMsg').value.trim();
+      const wa = buildGeneralWaLink(
+        state.settings?.whatsapp || '0819 3028 4485',
+        `Halo *Kedai-Q*!\nNama: ${name}\nTopik: ${topic}\n\n${msg}`
+      );
+      window.open(wa, '_blank', 'noopener');
     }
   });
 }

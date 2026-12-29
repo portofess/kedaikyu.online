@@ -1,0 +1,6 @@
+Options -Indexes
+RewriteEngine On
+
+# Hidden Admin Panel route: /.admin or /admin -> admin.html
+RewriteRule ^\.admin/?$ admin.html [L,NC]
+RewriteRule ^admin/?$ admin.html [L,NC]

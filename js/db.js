@@ -178,39 +178,12 @@ export async function getCustomerUser() {
   return merged;
 }
 
-export async function signInWithGoogleCustomer(previewEmail = '', previewName = '') {
+export async function signInWithGoogleCustomer() {
   const sb = await getSupabase();
   if (!sb) {
-    // Local preview simulation for Google Gmail account
-    const email = (previewEmail || 'pelanggan@gmail.com').trim().toLowerCase();
-    const name = (previewName || email.split('@')[0]).trim();
-    const customers = readLocalCustomers();
-    let found = customers.find((c) => c.email === email);
-    if (!found) {
-      found = {
-        id: makeUuid(),
-        email,
-        full_name: name,
-        avatar_url: '',
-        phone: '',
-        address: '',
-        provider: 'google',
-        passwordHash: '',
-      };
-      customers.push(found);
-      writeLocalCustomers(customers);
-    }
-    const sessionUser = {
-      id: found.id,
-      email: found.email,
-      full_name: found.full_name,
-      avatar_url: found.avatar_url,
-      phone: found.phone,
-      address: found.address,
-      provider: 'google',
-    };
-    localStorage.setItem(LOCAL_CUSTOMER_SESSION_KEY, JSON.stringify(sessionUser));
-    return { redirected: false, user: sessionUser };
+    throw new Error(
+      'Google OAuth asli membutuhkan SUPABASE_URL & SUPABASE_ANON_KEY di js/config.js serta Google Provider aktif di Supabase Dashboard.'
+    );
   }
 
   const redirectTo = window.location.origin + window.location.pathname;
@@ -572,7 +545,9 @@ export async function signInAdmin(identifier, password) {
 export async function signInAdminWithGoogle() {
   const sb = await getSupabase();
   if (!sb) {
-    throw new Error('Login Google Admin aktif setelah Supabase & Google Provider dikonfigurasi di js/config.js.');
+    throw new Error(
+      'Login Google asli belum aktif: isi SUPABASE_URL & SUPABASE_ANON_KEY di js/config.js, lalu aktifkan Google Provider di Supabase Dashboard (Authentication → Providers → Google) dan daftarkan email Google Anda di tabel public.admin_users.'
+    );
   }
   const redirectTo = window.location.origin + window.location.pathname;
   const { error } = await sb.auth.signInWithOAuth({

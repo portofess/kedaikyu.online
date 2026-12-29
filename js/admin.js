@@ -86,7 +86,7 @@ function renderLogin(errorMsg = '') {
           <span style="width:40px;height:40px;border-radius:12px;background:var(--brand-gradient);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;">Q</span>
           <div>
             <div style="font-size:19px;font-weight:900;">Portal Admin Kedai-Q</div>
-            <div style="font-size:12px;color:var(--ink-muted);">Akses khusus pengelola toko • kedaikyu.online</div>
+            <div style="font-size:12px;color:var(--ink-muted);">Akses khusus pengelola • /.admin</div>
           </div>
         </div>
 
@@ -104,13 +104,21 @@ function renderLogin(errorMsg = '') {
           <button type="submit" class="btn btn-primary" style="width:100%;min-height:46px;margin-top:6px;">Masuk Admin Panel</button>
         </form>
 
+        <div style="display:flex;align-items:center;gap:10px;margin:14px 0;font-size:11.5px;color:var(--ink-muted);font-weight:600;">
+          <span style="flex:1;height:1px;background:var(--border-subtle);"></span>
+          <span>atau autentikasi Google</span>
+          <span style="flex:1;height:1px;background:var(--border-subtle);"></span>
+        </div>
+
+        <button type="button" id="adminGoogleLoginBtn" class="btn btn-google" style="width:100%;min-height:44px;">
+          ${GOOGLE_ICON_SVG}
+          <span>Masuk dengan Akun Google</span>
+        </button>
+
         ${
-          isSupabase
-            ? `<div style="margin-top:12px;">
-                <button type="button" id="adminGoogleLoginBtn" class="btn btn-google" style="width:100%;min-height:44px;">
-                  ${GOOGLE_ICON_SVG}
-                  <span>Masuk Admin dengan Google</span>
-                </button>
+          !isSupabase
+            ? `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#FFF7ED;border:1px solid #FED7AA;font-size:11.5px;color:#9A3412;line-height:1.45;">
+                Login Google memakai <strong>Google OAuth asli</strong> (bukan simulasi). Isi <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> di <code>js/config.js</code> dan aktifkan Google Provider di Supabase untuk mengaktifkannya.
               </div>`
             : ''
         }
