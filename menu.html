@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Menu Tahu Bumbu — Kedai-Q | kedaikyu.online</title>
-  <meta name="description" content="Jelajahi seluruh menu tahu bumbu, varian pedas, paket frozen, bumbu & sambal khas Kedai-Q.">
+  <title>Produk — Kedai-Q | kedaikyu.online</title>
+  <meta name="description" content="Jelajahi seluruh produk kuliner tahu bumbu, kategori lengkap, varian pedas, paket frozen, serta bumbu & sambal khas Kedai-Q.">
   <link id="siteFavicon" rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,8 +16,8 @@
   <div id="siteHeader"></div>
 
   <main>
-    <!-- IMAGE 2 STYLE: AUTO-SLIDESHOW & SWIPEABLE THUMBNAIL BANNER -->
-    <section class="menu-slideshow-wrap" aria-label="Banner Menu Pilihan">
+    <!-- AUTO-SLIDESHOW & SWIPEABLE THUMBNAIL BANNER -->
+    <section class="menu-slideshow-wrap" aria-label="Banner Produk Pilihan">
       <div class="container">
         <div class="menu-slideshow" id="menuSlideshow">
           <div class="menu-slides-track" id="menuSlidesTrack"></div>
@@ -25,23 +25,34 @@
           <button type="button" class="slide-arrow next" id="slideNextBtn" aria-label="Slide berikutnya">›</button>
         </div>
         <div class="slide-dots" id="slideDots" aria-label="Indikator slideshow"></div>
-        <div class="slide-thumbs" id="slideThumbs" aria-label="Thumbnail banner menu"></div>
+        <div class="slide-thumbs" id="slideThumbs" aria-label="Thumbnail banner produk"></div>
       </div>
     </section>
 
-    <!-- IMAGE 2 STYLE: CIRCULAR CATEGORY THUMBNAILS + SEARCH + PRODUCT GRID -->
-    <section class="section" style="padding-top:16px;">
+    <!-- KATEGORI PRODUK (RED BAND CONTAINER) -->
+    <section class="section" id="kategori-produk" style="padding:18px 0 8px;">
       <div class="container">
-        <div class="circle-cat-row" id="circleCategoryRow"></div>
+        <div class="band-red circle-cat-band">
+          <div class="circle-cat-head">
+            <h2>Kategori Produk</h2>
+            <span>Geser &amp; pilih kategori</span>
+          </div>
+          <div class="circle-cat-row" id="circleCategoryRow"></div>
+        </div>
+      </div>
+    </section>
 
-        <div class="section-header" style="margin-top:8px;margin-bottom:16px;">
+    <!-- DAFTAR PRODUK (WHITE ROW WITH RED & WHITE CARDS) -->
+    <section class="section" style="padding-top:22px;">
+      <div class="container">
+        <div class="section-header menu-catalog-header">
           <div>
-            <h1 class="section-title" style="font-size:22px;">Daftar Menu <span style="color:var(--brand-orange);">Tahu Bumbu</span></h1>
-            <p class="section-sub" id="menuResultCount">Memuat seluruh menu...</p>
+            <h1 class="section-title" style="font-size:24px;">Daftar <span style="color:var(--brand-red);">Produk</span></h1>
+            <p class="section-sub" id="menuResultCount">Memuat seluruh produk...</p>
           </div>
           <div class="desktop-search-box menu-desktop-search">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" id="desktopSearchInput" placeholder="Cari menu tahu bumbu...">
+            <input type="search" id="desktopSearchInput" placeholder="Cari produk Kedai-Q...">
           </div>
         </div>
 
@@ -49,29 +60,33 @@
       </div>
     </section>
 
-    <!-- MINI PROMO STRIP -->
-    <section class="section section-tint-orange" style="padding:32px 0;">
-      <div class="container promo-split">
-        <div class="promo-card promo-card-hot">
-          <div>
-            <span class="promo-eyebrow">Hemat Keluarga</span>
-            <h3>Paket Frozen Siap Stok di Rumah</h3>
-            <p>Tinggal goreng atau air-fryer 5 menit lalu siram bumbu khas Kedai-Q.</p>
-            <a href="terlaris.html" class="btn btn-white btn-pill btn-sm">Lihat Terlaris →</a>
-          </div>
-          <div class="promo-img-box no-crop-frame">
-            <img src="assets/images/tahu-bumbu-frozen.svg" alt="Paket Frozen Kedai-Q">
-          </div>
-        </div>
-        <div class="promo-card promo-card-dark">
-          <div>
-            <span class="promo-eyebrow" style="color:#FF8A3D;">Order Cepat</span>
-            <h3>Pesan Banyak untuk Acara?</h3>
-            <p>Konsultasikan paket arisan, pengajian, atau catering langsung via WhatsApp kami.</p>
-            <a href="kontak.html" class="btn btn-primary btn-pill btn-sm">Hubungi Kami →</a>
-          </div>
-          <div class="promo-img-box no-crop-frame" style="background:rgba(255,255,255,0.08);">
-            <img src="assets/images/tahu-bumbu-pedas.jpg" alt="Tahu Bumbu Pedas Kedai-Q">
+    <!-- MINI PROMO STRIP (RED BAND) -->
+    <section class="section" style="padding:12px 0 36px;">
+      <div class="container">
+        <div class="band-red band-red-warm">
+          <div class="promo-split">
+            <div class="promo-card" style="background:#FFFFFF;color:#111111;box-shadow:0 10px 24px rgba(0,0,0,0.08);">
+              <div>
+                <span class="promo-eyebrow" style="color:var(--brand-red);">Hemat Keluarga</span>
+                <h3>Paket Frozen Siap Stok di Rumah</h3>
+                <p style="color:var(--ink-secondary);">Tinggal goreng atau air-fryer 5 menit lalu siram bumbu khas Kedai-Q.</p>
+                <a href="terlaris.html" class="btn btn-primary btn-pill btn-sm">Lihat Terlaris →</a>
+              </div>
+              <div class="promo-img-box no-crop-frame" style="background:#FFF5EE;">
+                <img src="assets/images/tahu-bumbu-frozen.svg" alt="Paket Frozen Kedai-Q">
+              </div>
+            </div>
+            <div class="promo-card promo-card-dark">
+              <div>
+                <span class="promo-eyebrow" style="color:#FF8A3D;">Order Cepat</span>
+                <h3>Pesan Banyak untuk Acara?</h3>
+                <p>Konsultasikan paket arisan, pengajian, atau catering langsung via WhatsApp kami.</p>
+                <a href="kontak.html" class="btn btn-primary btn-pill btn-sm">Hubungi Kami →</a>
+              </div>
+              <div class="promo-img-box no-crop-frame" style="background:rgba(255,255,255,0.08);">
+                <img src="assets/images/tahu-bumbu-pedas.jpg" alt="Tahu Bumbu Pedas Kedai-Q">
+              </div>
+            </div>
           </div>
         </div>
       </div>

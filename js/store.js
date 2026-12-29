@@ -17,9 +17,7 @@ const PAGE = document.body.dataset.page || 'home';
 
 const NAV_ITEMS = [
   { page: 'home', label: 'Beranda', href: 'index.html' },
-  { page: 'categories', label: 'Kategori', href: 'kategori.html' },
-  { page: 'menu', label: 'Menu Tahu Bumbu', href: 'menu.html' },
-  { page: 'bestsellers', label: 'Terlaris', href: 'terlaris.html' },
+  { page: 'menu', label: 'Produk', href: 'menu.html' },
   { page: 'how-to', label: 'Cara Pesan', href: 'cara-pesan.html' },
   { page: 'contact', label: 'Kontak', href: 'kontak.html' },
 ];
@@ -170,7 +168,7 @@ function renderShellChrome() {
           <nav class="desktop-nav" aria-label="Navigasi utama">
             ${NAV_ITEMS.map(
               (item) =>
-                `<a href="${item.href}" class="${PAGE === item.page ? 'is-active' : ''}">${item.label}</a>`
+                `<a href="${item.href}" class="${PAGE === item.page || (item.page === 'menu' && (PAGE === 'categories' || PAGE === 'bestsellers')) ? 'is-active' : ''}">${item.label}</a>`
             ).join('')}
           </nav>
 
@@ -207,7 +205,7 @@ function renderShellChrome() {
         <nav class="mobile-nav-pills" aria-label="Menu halaman mobile">
           ${NAV_ITEMS.map(
             (item) =>
-              `<a href="${item.href}" class="mobile-nav-pill ${PAGE === item.page ? 'is-active' : ''}">${item.label}</a>`
+              `<a href="${item.href}" class="mobile-nav-pill ${PAGE === item.page || (item.page === 'menu' && (PAGE === 'categories' || PAGE === 'bestsellers')) ? 'is-active' : ''}">${item.label}</a>`
           ).join('')}
         </nav>
       </header>
@@ -267,9 +265,9 @@ function renderShellChrome() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span>Beranda</span>
         </a>
-        <a href="menu.html" class="bottom-tab ${PAGE === 'menu' || PAGE === 'categories' ? 'is-active' : ''}">
+        <a href="menu.html" class="bottom-tab ${PAGE === 'menu' || PAGE === 'categories' || PAGE === 'bestsellers' ? 'is-active' : ''}">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          <span>Menu</span>
+          <span>Produk</span>
         </a>
         <button type="button" class="bottom-tab" id="mobileBottomCartBtn">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
@@ -763,7 +761,7 @@ function renderMenuProducts() {
       state.activeCategory === 'all'
         ? 'Semua kategori'
         : state.categories.find((c) => c.id === state.activeCategory)?.name || 'Kategori';
-    countEl.textContent = `${items.length} menu ditemukan • ${catName}`;
+    countEl.textContent = `${items.length} produk ditemukan • ${catName}`;
   }
 
   if (!items.length) {

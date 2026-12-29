@@ -256,11 +256,9 @@ function renderVisualEditor(host) {
               ${logoSrc ? `<img src="${escapeHtml(logoSrc)}" alt="Logo">` : escapeHtml((s.store_name || 'Q').charAt(0).toUpperCase())}
             </span>
           </div>
-          <nav class="desktop-nav" style="opacity:0.85;">
+          <nav class="desktop-nav" style="opacity:0.88;">
             <a href="javascript:void(0)" class="is-active">Beranda</a>
-            <a href="javascript:void(0)">Kategori</a>
-            <a href="javascript:void(0)">Menu Tahu Bumbu</a>
-            <a href="javascript:void(0)">Terlaris</a>
+            <a href="javascript:void(0)">Produk</a>
             <a href="javascript:void(0)">Cara Pesan</a>
             <a href="javascript:void(0)">Kontak</a>
           </nav>
@@ -326,16 +324,17 @@ function renderVisualEditor(host) {
         </div>
       </section>
 
-      <!-- KATEGORI MENU (AUTO-EXPANDING GRID + "+" BUTTON) -->
+      <!-- KATEGORI MENU (RED BAND + AUTO-EXPANDING GRID + "+" BUTTON) -->
       <section class="section" style="padding-top:24px;">
         <div class="container">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Kategori Menu (${categories.length})</h2>
-              <p class="section-sub">Klik kartu kategori untuk edit/hapus • klik + untuk tambah kategori</p>
+          <div class="band-red">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Kategori Produk (${categories.length})</h2>
+                <p class="section-sub">Klik kartu kategori untuk edit/hapus • klik + untuk tambah kategori</p>
+              </div>
             </div>
-          </div>
-          <div class="category-grid">
+            <div class="category-grid">
             ${categories
               .map((c) => {
                 const img = safeUrl(c.image, 'assets/images/tahu-bumbu-original.jpg');
@@ -357,11 +356,12 @@ function renderVisualEditor(host) {
               <span>Tambah Kategori</span>
             </button>
           </div>
+          </div>
         </div>
       </section>
 
-      <!-- MENU PRODUK (AUTO-EXPANDING GRID + "+" BUTTON) -->
-      <section class="section section-tint-orange">
+      <!-- MENU PRODUK (WHITE ROW + AUTO-EXPANDING GRID + "+" BUTTON) -->
+      <section class="section">
         <div class="container">
           <div class="section-header">
             <div>
@@ -438,16 +438,17 @@ function renderVisualEditor(host) {
         </div>
       </section>
 
-      <!-- TESTIMONI (AUTO-EXPANDING GRID + "+" BUTTON) -->
-      <section class="section section-tint-red">
+      <!-- TESTIMONI (RED BAND + AUTO-EXPANDING GRID + "+" BUTTON) -->
+      <section class="section">
         <div class="container">
-          <div class="section-header">
-            <div>
-              <h2 class="section-title">Testimoni Pelanggan (${testimonials.length})</h2>
-              <p class="section-sub">Klik ulasan untuk edit/hapus • klik + untuk tambah testimoni</p>
+          <div class="band-red">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">Testimoni Pelanggan (${testimonials.length})</h2>
+                <p class="section-sub">Klik ulasan untuk edit/hapus • klik + untuk tambah testimoni</p>
+              </div>
             </div>
-          </div>
-          <div class="testimonial-grid">
+            <div class="testimonial-grid">
             ${testimonials
               .map(
                 (t) => `
@@ -467,6 +468,7 @@ function renderVisualEditor(host) {
               <span class="ve-add-plus">+</span>
               <span>Tambah Testimoni</span>
             </button>
+          </div>
           </div>
         </div>
       </section>

@@ -3243,3 +3243,287 @@ html, body {
     font-size: 16px;
   }
 }
+
+/* ==========================================================================
+   BOLD RED ALTERNATING BANDS (Putih -> Merah -> Putih -> Merah)
+   Page background stays clean white; list/card sections sit inside rich red
+   rounded backdrop containers with crisp white elevated cards inside.
+   ========================================================================== */
+.band-red {
+  background: linear-gradient(135deg, #D71920 0%, #B8141A 60%, #DC2626 100%);
+  border-radius: 26px;
+  padding: 28px;
+  box-shadow: 0 18px 40px rgba(215, 25, 32, 0.18), 0 4px 12px rgba(17, 17, 19, 0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+.band-red::before {
+  content: '';
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  top: -110px;
+  right: -70px;
+  border-radius: 50%;
+  background: rgba(255, 138, 61, 0.22);
+  pointer-events: none;
+}
+
+.band-red::after {
+  content: '';
+  position: absolute;
+  width: 160px;
+  height: 160px;
+  bottom: -80px;
+  left: -50px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.band-red > * {
+  position: relative;
+  z-index: 1;
+}
+
+.band-red-warm {
+  background: linear-gradient(135deg, #D71920 0%, #E63917 55%, #F25C19 100%);
+  box-shadow: 0 18px 40px rgba(242, 92, 25, 0.2), 0 4px 12px rgba(17, 17, 19, 0.08);
+}
+
+.band-red .section-title {
+  color: #FFFFFF;
+}
+
+.band-red .section-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.band-red .section-link {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.band-red .section-link:hover {
+  background: #FFFFFF;
+  color: var(--brand-red);
+}
+
+/* White elevated cards inside red bands */
+.band-red .category-card,
+.band-red .bestseller-card,
+.band-red .testimonial-card,
+.band-red .step-card,
+.band-red .faq-item {
+  background: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 10px 26px rgba(127, 29, 29, 0.22);
+}
+
+.band-red .category-card:hover,
+.band-red .bestseller-card:hover,
+.band-red .testimonial-card:hover,
+.band-red .step-card:hover,
+.band-red .faq-item:hover {
+  box-shadow: 0 18px 36px rgba(80, 10, 10, 0.3);
+}
+
+.band-red .faq-list {
+  max-width: 100%;
+}
+
+/* Red rounded backdrop for circular category strip in menu.html (Produk) */
+.circle-cat-band {
+  padding: 20px 22px 16px;
+}
+
+.circle-cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.circle-cat-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.circle-cat-head span {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.circle-cat-band .circle-cat-row {
+  padding: 4px 2px 6px;
+  margin-bottom: 0;
+}
+
+.circle-cat-band .circle-cat-ring {
+  background: #FFFFFF;
+  border: 2.5px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 6px 14px rgba(127, 29, 29, 0.2);
+}
+
+.circle-cat-band .circle-cat-label {
+  color: rgba(255, 255, 255, 0.94);
+  font-weight: 600;
+}
+
+.circle-cat-band .circle-cat-item.is-active .circle-cat-ring,
+.circle-cat-band .circle-cat-item:hover .circle-cat-ring {
+  border-color: #FEF08A;
+  box-shadow: 0 0 0 4px rgba(254, 240, 138, 0.45), 0 8px 18px rgba(0, 0, 0, 0.16);
+}
+
+.circle-cat-band .circle-cat-item.is-active .circle-cat-label {
+  color: #FEF08A;
+  font-weight: 800;
+}
+
+/* Richer Red & Orange Alternating Thumbnail Pills under Slideshow (NOT all white) */
+.menu-slideshow {
+  border: 2px solid rgba(215, 25, 32, 0.22);
+  box-shadow: 0 14px 34px rgba(215, 25, 32, 0.12);
+}
+
+.menu-slide.theme-cream {
+  background: linear-gradient(135deg, #D71920 0%, #F25C19 100%);
+  color: #FFFFFF;
+}
+
+.menu-slide.theme-cream .menu-slide-title,
+.menu-slide.theme-cream .menu-slide-title span,
+.menu-slide.theme-cream .menu-slide-desc,
+.menu-slide.theme-cream .menu-slide-price {
+  color: #FFFFFF;
+}
+
+.menu-slide.theme-cream .menu-slide-title span {
+  color: #FFE4C7;
+}
+
+.menu-slide.theme-cream .btn-primary {
+  background: #FFFFFF;
+  color: var(--brand-red);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+}
+
+.menu-slide.theme-rose {
+  background: linear-gradient(135deg, #FFF1EE 0%, #FFDCD7 100%);
+}
+
+.menu-slide.theme-warm {
+  background: linear-gradient(135deg, #FFF5EC 0%, #FFE2CC 100%);
+}
+
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) {
+  background: #D71920;
+  border-color: #B8141A;
+  color: #FFFFFF;
+}
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-text,
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-price {
+  color: #FFFFFF;
+}
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 1) .slide-thumb-img {
+  background: #FFFFFF;
+}
+
+.slide-thumbs .slide-thumb-btn:nth-child(3n + 2) {
+  background: #FFF2EA;
+  border-color: #FFB992;
+}
+
+.slide-thumbs .slide-thumb-btn.is-active {
+  box-shadow: 0 0 0 3px rgba(242, 92, 25, 0.28);
+  border-color: #F25C19;
+}
+
+/* Stronger Red/White Alternating Product Cards on White Rows */
+.product-grid .product-card {
+  border-width: 1.5px;
+}
+
+.product-grid .product-card:nth-child(4n + 1) {
+  background: #D71920;
+  border-color: #B8141A;
+  color: #FFFFFF;
+}
+.product-grid .product-card:nth-child(4n + 1) .product-card-media {
+  background: #FFFFFF;
+}
+.product-grid .product-card:nth-child(4n + 1) .product-card-title,
+.product-grid .product-card:nth-child(4n + 1) .price-current,
+.product-grid .product-card:nth-child(4n + 1) .rating-meta {
+  color: #FFFFFF;
+}
+.product-grid .product-card:nth-child(4n + 1) .product-card-sub,
+.product-grid .product-card:nth-child(4n + 1) .price-old {
+  color: rgba(255, 255, 255, 0.82);
+}
+.product-grid .product-card:nth-child(4n + 1) .add-circle-btn {
+  background: #FFFFFF;
+  color: var(--brand-red);
+}
+.product-grid .product-card:nth-child(4n + 1) .add-circle-btn:hover {
+  background: #FFE4C7;
+}
+
+.product-grid .product-card:nth-child(4n + 2) {
+  background: #FFFFFF;
+  border-color: #FFC9B0;
+}
+
+.product-grid .product-card:nth-child(4n + 3) {
+  background: linear-gradient(155deg, #FFF0EB 0%, #FFE4D9 100%);
+  border-color: #FFBCA3;
+}
+
+.product-grid .product-card:nth-child(4n + 4) {
+  background: #FFFFFF;
+  border-color: #FFD0D0;
+}
+
+/* Fix Mobile Header Stacking on Daftar Produk (Prevents vertical word-wrap bug) */
+@media (max-width: 959px) {
+  .band-red {
+    border-radius: 20px;
+    padding: 18px 14px;
+  }
+
+  .circle-cat-band {
+    padding: 16px 14px 14px;
+  }
+
+  .menu-catalog-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 10px;
+  }
+
+  .menu-catalog-header > div:first-child {
+    width: 100%;
+  }
+
+  .mobile-nav-pills {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .mobile-nav-pill {
+    text-align: center;
+    padding: 7px 6px;
+    font-size: 11.5px;
+  }
+}
