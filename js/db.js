@@ -74,7 +74,26 @@ async function getLocalAdminCreds() {
   return defaultCreds;
 }
 
+const LEGACY_LOCAL_DB_KEYS = [
+  'kedaiq_local_db_v1',
+  'kedaiq_local_db_v2',
+  'kedaiq_local_db_v3',
+  'kedaiq_local_db_v4',
+  'kedaiq_local_admin_session_v1',
+];
+
+function cleanupLegacyLocalKeys() {
+  for (const k of LEGACY_LOCAL_DB_KEYS) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+  }
+}
+
 function readLocalDb() {
+  cleanupLegacyLocalKeys();
   try {
     const raw = localStorage.getItem(LOCAL_DB_KEY);
     if (raw) {
@@ -99,7 +118,20 @@ function readLocalDb() {
 }
 
 function writeLocalDb(data) {
-  localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(data));
+  const json = JSON.stringify(data);
+  try {
+    localStorage.setItem(LOCAL_DB_KEY, json);
+  } catch (err) {
+    // Reclaim quota from any stale keys and retry once
+    cleanupLegacyLocalKeys();
+    try {
+      localStorage.setItem(LOCAL_DB_KEY, json);
+    } catch {
+      throw new Error(
+        'Memori penyimpanan browser (localStorage 5 MB) penuh karena gambar terlalu besar di Mode Preview Lokal. Upload ulang gambar agar otomatis terkompresi tanpa crop, atau sambungkan Supabase Storage agar kapasitas lega.'
+      );
+    }
+  }
 }
 
 function readLocalCustomers() {
@@ -922,7 +954,52 @@ export async function deleteTestimonial(id) {
 }
 
 /**
- * Upload image untouched (ZERO-CROP, original dimensions preserved).
+ * Proportionally compress image for Local Preview Mode (ZERO-CROP, keeps exact aspect ratio
+ * and transparency via WebP) so uploads never hit browser localStorage 5 MB quota.
+ */
+function compressImageForLocal(file, maxDim = 960, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+    reader.onload = () => {
+      const rawUrl = String(reader.result);
+      if (file.type === 'image/svg+xml' || file.type === 'image/gif') {
+        resolve(rawUrl);
+        return;
+      }
+      const img = new Image();
+      img.onerror = () => resolve(rawUrl);
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        const outW = Math.max(1, Math.round(w * scale));
+        const outH = Math.max(1, Math.round(h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, outW, outH);
+        let compressed = canvas.toDataURL('image/webp', quality);
+        if (!compressed.startsWith('data:image/webp')) {
+          compressed = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', quality);
+        }
+        resolve(compressed.length < rawUrl.length ? compressed : rawUrl);
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Upload image (ZERO-CROP, original aspect ratio preserved).
+ * - Supabase mode: uploads original untouched bytes to Supabase Storage.
+ * - Local Preview mode: auto-cleans stale keys & compresses proportionally to avoid 5MB quota error.
  */
 export async function uploadImage(file, folder = 'products') {
   if (!file) throw new Error('Pilih file gambar terlebih dahulu.');
@@ -935,12 +1012,8 @@ export async function uploadImage(file, folder = 'products') {
 
   const sb = await getSupabase();
   if (!sb) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
-      reader.readAsDataURL(file);
-    });
+    const maxDim = folder === 'logos' ? 600 : folder === 'qris' ? 900 : 1000;
+    return compressImageForLocal(file, maxDim, 0.82);
   }
 
   const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
