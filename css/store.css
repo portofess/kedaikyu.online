@@ -38,10 +38,10 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
-  height: 72px;
+  height: 84px;
 }
 
 .desktop-header-inner {
@@ -79,34 +79,44 @@
 }
 
 .brand-mark.has-logo {
-  background: #FFFFFF;
+  background: transparent;
   width: auto;
-  max-width: 132px;
-  height: 40px;
-  padding: 2px 4px;
+  max-width: 240px;
+  height: 68px;
+  padding: 0;
   box-shadow: none;
-  border: 1px solid var(--border-subtle);
+  border: none;
+  border-radius: 0;
 }
 
 .brand-mark.has-logo img {
   height: 100%;
   width: auto;
-  max-width: 124px;
+  max-width: 240px;
   object-fit: contain;
+}
+
+.footer-brand .brand-mark.has-logo {
+  background: #FFFFFF;
+  height: 70px;
+  max-width: 220px;
+  padding: 6px 12px;
+  border-radius: 14px;
 }
 
 .mobile-brand-badge.has-logo {
   background: #FFFFFF;
   width: auto;
-  max-width: 112px;
-  height: 34px;
-  padding: 3px 6px;
+  max-width: 170px;
+  height: 48px;
+  padding: 3px 10px;
+  border-radius: 12px;
 }
 
 .mobile-brand-badge.has-logo img {
   height: 100%;
   width: auto;
-  max-width: 100px;
+  max-width: 150px;
   object-fit: contain;
 }
 

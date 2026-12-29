@@ -147,12 +147,8 @@ function renderShellChrome() {
 
       <header class="desktop-header">
         <div class="container desktop-header-inner">
-          <a href="index.html" class="brand-logo">
+          <a href="index.html" class="brand-logo" aria-label="Kedai-Q — Beranda">
             <span class="brand-mark" id="desktopBrandLogo">Q</span>
-            <span>
-              <span id="desktopBrandName">Kedai-Q</span>
-              <span class="brand-sub" id="desktopBrandNiche">Kuliner • Tahu Bumbu</span>
-            </span>
           </a>
 
           <nav class="desktop-nav" aria-label="Navigasi utama">
@@ -174,9 +170,8 @@ function renderShellChrome() {
 
       <header class="mobile-header" id="mobileTop">
         <div class="mobile-header-top" style="${showMobileSearch ? '' : 'margin-bottom:0;'}">
-          <a href="index.html" class="mobile-brand">
+          <a href="index.html" class="mobile-brand" aria-label="Kedai-Q — Beranda">
             <span class="mobile-brand-badge" id="mobileBrandLogo">Q</span>
-            <span id="mobileBrandName">Kedai-Q</span>
           </a>
           <div class="mobile-header-icons">
             <button type="button" class="mobile-icon-btn" id="mobileCartBtn" aria-label="Buka Keranjang">
@@ -204,7 +199,7 @@ function renderShellChrome() {
         <div class="container">
           <div class="footer-grid">
             <div>
-              <div class="brand-logo footer-brand">
+              <div class="brand-logo footer-brand" aria-label="Kedai-Q">
                 <span class="brand-mark" id="footerBrandLogo">Q</span>
                 <span id="footerBrandName">Kedai-Q</span>
               </div>
@@ -374,6 +369,8 @@ function applyStoreSettings() {
   renderBrandLogoEl(document.getElementById('desktopBrandLogo'), s.store_logo, s.store_name);
   renderBrandLogoEl(document.getElementById('mobileBrandLogo'), s.store_logo, s.store_name);
   renderBrandLogoEl(document.getElementById('footerBrandLogo'), s.store_logo, s.store_name);
+  const fbn = document.getElementById('footerBrandName');
+  if (fbn) fbn.hidden = Boolean(safeUrl(s.store_logo));
   const fav = document.getElementById('siteFavicon');
   if (fav && safeUrl(s.store_logo)) {
     fav.href = safeUrl(s.store_logo);
