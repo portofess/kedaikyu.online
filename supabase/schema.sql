@@ -117,11 +117,18 @@ CREATE TABLE IF NOT EXISTS public.products (
   is_bestseller BOOLEAN NOT NULL DEFAULT FALSE,
   is_new BOOLEAN NOT NULL DEFAULT FALSE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  order_via_website BOOLEAN NOT NULL DEFAULT TRUE,
+  order_via_blibli BOOLEAN NOT NULL DEFAULT FALSE,
   blibli_product_url TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Safe column upgrades for existing products table
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS order_via_website BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS order_via_blibli BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS blibli_product_url TEXT NOT NULL DEFAULT '';
 
 -- 7. Orders (Public INSERT; Customer reads own orders via user_id; Admin manages all)
 CREATE TABLE IF NOT EXISTS public.orders (

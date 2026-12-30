@@ -762,6 +762,17 @@ export async function deleteBankAccount(id) {
 
 export async function saveProduct(product) {
   const sb = await getSupabase();
+  const orderViaWebsite = product.order_via_website !== false;
+  const orderViaBlibli = Boolean(product.order_via_blibli);
+  const blibliProductUrl = String(product.blibli_product_url || '').trim();
+
+  if (!orderViaWebsite && !orderViaBlibli) {
+    throw new Error('Pilih minimal satu metode order: Website (Transfer/QRIS) atau Blibli.');
+  }
+  if (orderViaBlibli && !(blibliProductUrl.startsWith('https://') || blibliProductUrl.startsWith('http://'))) {
+    throw new Error('Masukkan link produk Blibli yang valid (diawali https://...).');
+  }
+
   const payload = {
     category_id: product.category_id || null,
     name: String(product.name || '').trim(),
@@ -779,7 +790,9 @@ export async function saveProduct(product) {
     is_bestseller: Boolean(product.is_bestseller),
     is_new: Boolean(product.is_new),
     is_active: product.is_active !== false,
-    blibli_product_url: String(product.blibli_product_url || KEDAIQ_CONFIG.BLIBLI_URL).trim(),
+    order_via_website: orderViaWebsite,
+    order_via_blibli: orderViaBlibli,
+    blibli_product_url: blibliProductUrl,
     sort_order: Number(product.sort_order) || 0,
     updated_at: new Date().toISOString(),
   };

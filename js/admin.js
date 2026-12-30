@@ -366,6 +366,8 @@ function renderVisualEditor(host) {
   const renderProductCard = (p) => {
     const img = safeUrl((p.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg');
     const disc = calcDiscountPercent(p.price, p.original_price);
+    const viaWeb = p.order_via_website !== false;
+    const viaBlibli = Boolean(p.order_via_blibli && p.blibli_product_url);
     return `
       <article class="product-card ve-editable ${isSelected('product', p.id) ? 'is-selected' : ''}" data-edit-product="${escapeHtml(p.id)}">
         <span class="ve-tag">Edit / Hapus</span>
@@ -381,11 +383,14 @@ function renderVisualEditor(host) {
         <h3 class="product-card-title">${escapeHtml(p.name)}</h3>
         <p class="product-card-sub">${escapeHtml(p.short_desc || p.description)}</p>
         <div class="product-card-footer">
-          <div>
+          <div class="product-card-price-col">
             <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
             ${p.original_price && p.original_price > p.price ? `<span class="price-old tabular-nums" style="display:block;">${formatRupiah(p.original_price)}</span>` : ''}
           </div>
-          <span class="add-circle-btn" aria-hidden="true">+</span>
+          <div class="product-card-actions">
+            ${viaBlibli ? `<span class="btn-blibli-chip" aria-hidden="true">Blibli ↗</span>` : ''}
+            ${viaWeb ? `<span class="add-circle-btn" aria-hidden="true">+</span>` : ''}
+          </div>
         </div>
       </article>
     `;
@@ -1147,6 +1152,22 @@ function renderInspectorContent() {
           </div>
           <div class="form-group"><label class="form-label" for="ipShort">Ringkasan Singkat</label><input class="form-input" id="ipShort" value="${escapeHtml(p?.short_desc || '')}" placeholder="1–2 kalimat menarik..."></div>
           <div class="form-group"><label class="form-label" for="ipDesc">Deskripsi Lengkap</label><textarea class="form-textarea" id="ipDesc" style="min-height:110px;">${escapeHtml(p?.description || '')}</textarea></div>
+          <div class="order-channel-box">
+            <div class="form-label" style="margin-bottom:6px;">Metode Order Produk * <span style="font-weight:500;color:var(--ink-muted);">(wajib centang minimal 1)</span></div>
+            <label class="order-channel-check">
+              <input type="checkbox" id="ipOrderWeb" ${p ? (p.order_via_website !== false ? 'checked' : '') : 'checked'}>
+              <span>Order via Website (Transfer Bank / QRIS) — tombol <strong>+</strong></span>
+            </label>
+            <label class="order-channel-check">
+              <input type="checkbox" id="ipOrderBlibli" ${p?.order_via_blibli ? 'checked' : ''}>
+              <span>Order via Blibli — tombol <strong>Blibli ↗</strong></span>
+            </label>
+            <div id="ipBlibliUrlWrap" style="margin-top:8px;display:${p?.order_via_blibli ? 'block' : 'none'};">
+              <label class="form-label" for="ipBlibliUrl" style="font-size:12px;">Link Produk Blibli *</label>
+              <input class="form-input" id="ipBlibliUrl" type="url" value="${escapeHtml(p?.blibli_product_url || '')}" placeholder="https://www.blibli.com/p/...">
+            </div>
+            <div id="ipOrderRuleMsg" class="order-channel-error" role="alert"></div>
+          </div>
           <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;font-weight:700;">
             <label><input type="checkbox" id="ipBest" ${p ? (p.is_bestseller ? 'checked' : '') : (ins.defaultBest ? 'checked' : '')}> Terlaris</label>
             <label><input type="checkbox" id="ipNew" ${p ? (p.is_new ? 'checked' : '') : 'checked'}> Baru</label>
@@ -1593,8 +1614,46 @@ function bindVisualEditorEvents() {
       drawStrip();
     });
 
+    const syncChannelUi = () => {
+      const viaWeb = Boolean(document.getElementById('ipOrderWeb')?.checked);
+      const viaBlibli = Boolean(document.getElementById('ipOrderBlibli')?.checked);
+      const wrap = document.getElementById('ipBlibliUrlWrap');
+      const msg = document.getElementById('ipOrderRuleMsg');
+      if (wrap) wrap.style.display = viaBlibli ? 'block' : 'none';
+      if (msg) {
+        if (!viaWeb && !viaBlibli) {
+          msg.textContent = 'Centang minimal satu metode order (Website atau Blibli).';
+        } else {
+          msg.textContent = '';
+        }
+      }
+    };
+    document.getElementById('ipOrderWeb')?.addEventListener('change', syncChannelUi);
+    document.getElementById('ipOrderBlibli')?.addEventListener('change', syncChannelUi);
+    syncChannelUi();
+
     document.getElementById('insProdForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const viaWeb = Boolean(document.getElementById('ipOrderWeb')?.checked);
+      const viaBlibli = Boolean(document.getElementById('ipOrderBlibli')?.checked);
+      const blibliUrl = (document.getElementById('ipBlibliUrl')?.value || '').trim();
+      const ruleMsg = document.getElementById('ipOrderRuleMsg');
+
+      if (!viaWeb && !viaBlibli) {
+        const msg = 'Centang minimal satu metode order: Website (Transfer/QRIS) atau Blibli.';
+        if (ruleMsg) ruleMsg.textContent = msg;
+        showToast(msg, 'error');
+        return;
+      }
+
+      if (viaBlibli && !(blibliUrl.startsWith('https://') || blibliUrl.startsWith('http://'))) {
+        const msg = 'Masukkan link produk Blibli yang valid (diawali https://...).';
+        if (ruleMsg) ruleMsg.textContent = msg;
+        document.getElementById('ipBlibliUrl')?.focus();
+        showToast(msg, 'error');
+        return;
+      }
+
       const existing = ins.id ? state.data.products.find((x) => x.id === ins.id) : null;
       const name = document.getElementById('ipName').value.trim();
       const variants = document
@@ -1621,6 +1680,9 @@ function bindVisualEditorEvents() {
           is_bestseller: document.getElementById('ipBest').checked,
           is_new: document.getElementById('ipNew').checked,
           is_active: document.getElementById('ipActive').checked,
+          order_via_website: viaWeb,
+          order_via_blibli: viaBlibli,
+          blibli_product_url: blibliUrl,
           rating: existing?.rating ?? 4.9,
           sold_count: existing?.sold_count ?? 0,
           sort_order: existing?.sort_order ?? state.data.products.length + 1,

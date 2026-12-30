@@ -794,9 +794,26 @@ function renderCircleCategories() {
   row.innerHTML = items.join('');
 }
 
+function safeExternalUrl(raw) {
+  const s = String(raw || '').trim();
+  if (s.startsWith('https://') || s.startsWith('http://')) return s;
+  return '';
+}
+
+function canOrderViaWebsite(p) {
+  return p?.order_via_website !== false;
+}
+
+function getBlibliOrderUrl(p) {
+  if (!p?.order_via_blibli) return '';
+  return safeExternalUrl(p.blibli_product_url);
+}
+
 function productCardHtml(p) {
   const img = safeUrl(getProductImages(p)[0], 'assets/images/tahu-bumbu-original.jpg');
   const disc = calcDiscountPercent(p.price, p.original_price);
+  const viaWeb = canOrderViaWebsite(p);
+  const blibliHref = getBlibliOrderUrl(p);
   return `
     <article class="product-card">
       <div class="product-card-media no-crop-frame" data-open-pdp="${escapeHtml(p.id)}">
@@ -815,13 +832,24 @@ function productCardHtml(p) {
         <span>(${p.sold_count || 0} terjual)</span>
       </div>
       <div class="product-card-footer">
-        <div>
+        <div class="product-card-price-col">
           <span class="price-current tabular-nums">${formatRupiah(p.price)}</span>
           ${p.original_price && p.original_price > p.price ? `<span class="price-old tabular-nums" style="display:block;">${formatRupiah(p.original_price)}</span>` : ''}
         </div>
-        <button type="button" class="add-circle-btn" data-quick-add="${escapeHtml(p.id)}" aria-label="Tambah ${escapeHtml(p.name)} ke keranjang" title="Tambah ke keranjang">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        </button>
+        <div class="product-card-actions">
+          ${
+            blibliHref
+              ? `<a href="${escapeHtml(blibliHref)}" target="_blank" rel="noopener noreferrer" class="btn-blibli-chip" data-blibli-link title="Pesan via Blibli">Blibli ↗</a>`
+              : ''
+          }
+          ${
+            viaWeb
+              ? `<button type="button" class="add-circle-btn" data-quick-add="${escapeHtml(p.id)}" aria-label="Tambah ${escapeHtml(p.name)} ke keranjang" title="Tambah ke keranjang">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>`
+              : ''
+          }
+        </div>
       </div>
     </article>
   `;
@@ -898,7 +926,8 @@ function renderBestSellers(limit = 3) {
             <div class="rating-meta"><span class="star-icon">★</span> ${Number(p.rating || 4.9).toFixed(1)} • ${p.sold_count || 0} terjual</div>
             <p class="bestseller-desc">${escapeHtml(p.short_desc || p.description)}</p>
             <div class="bestseller-actions">
-              <button type="button" class="btn btn-primary btn-sm btn-pill" style="flex:1;" data-quick-add="${escapeHtml(p.id)}">+ Pesan Cepat</button>
+              ${canOrderViaWebsite(p) ? `<button type="button" class="btn btn-primary btn-sm btn-pill" style="flex:1;" data-quick-add="${escapeHtml(p.id)}">+ Pesan Cepat</button>` : ''}
+              ${getBlibliOrderUrl(p) ? `<a href="${escapeHtml(getBlibliOrderUrl(p))}" target="_blank" rel="noopener noreferrer" class="btn btn-blibli btn-sm btn-pill" style="${canOrderViaWebsite(p) ? '' : 'flex:1;'}" data-blibli-link>Via Blibli ↗</a>` : ''}
               <button type="button" class="btn btn-outline btn-sm btn-pill" data-open-pdp="${escapeHtml(p.id)}">Detail</button>
             </div>
           </div>
@@ -1065,19 +1094,35 @@ function renderPdp() {
             : ''
         }
 
-        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
-          <span style="font-size:13px;font-weight:700;color:var(--ink-secondary);">Jumlah:</span>
-          <div class="qty-stepper">
-            <button type="button" data-pdp-qty="-1" aria-label="Kurangi jumlah">−</button>
-            <span class="tabular-nums">${state.pdp.qty}</span>
-            <button type="button" data-pdp-qty="1" aria-label="Tambah jumlah">+</button>
-          </div>
-        </div>
+        ${
+          canOrderViaWebsite(prod)
+            ? `<div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+                <span style="font-size:13px;font-weight:700;color:var(--ink-secondary);">Jumlah:</span>
+                <div class="qty-stepper">
+                  <button type="button" data-pdp-qty="-1" aria-label="Kurangi jumlah">−</button>
+                  <span class="tabular-nums">${state.pdp.qty}</span>
+                  <button type="button" data-pdp-qty="1" aria-label="Tambah jumlah">+</button>
+                </div>
+              </div>
 
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <button type="button" class="btn btn-primary btn-pill btn-block" id="pdpAddCartBtn">Tambah ke Keranjang — ${formatRupiah(prod.price * state.pdp.qty)}</button>
-          <button type="button" class="btn btn-outline btn-pill btn-block" id="pdpBuyNowBtn">Beli Langsung Sekarang</button>
-        </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="btn btn-primary btn-pill btn-block" id="pdpAddCartBtn">Tambah ke Keranjang — ${formatRupiah(prod.price * state.pdp.qty)}</button>
+                <button type="button" class="btn btn-outline btn-pill btn-block" id="pdpBuyNowBtn">Beli Langsung Sekarang</button>
+                ${
+                  getBlibliOrderUrl(prod)
+                    ? `<a href="${escapeHtml(getBlibliOrderUrl(prod))}" target="_blank" rel="noopener noreferrer" class="btn btn-blibli btn-pill btn-block">Pesan via Blibli ↗</a>`
+                    : ''
+                }
+              </div>`
+            : `<div style="display:flex;flex-direction:column;gap:8px;">
+                ${
+                  getBlibliOrderUrl(prod)
+                    ? `<p style="margin:0 0 2px;font-size:12.5px;color:var(--ink-muted);">Produk ini tersedia untuk pemesanan melalui toko Blibli resmi Kedai-Q.</p>
+                       <a href="${escapeHtml(getBlibliOrderUrl(prod))}" target="_blank" rel="noopener noreferrer" class="btn btn-blibli btn-pill btn-block">Pesan via Blibli ↗</a>`
+                    : `<p style="margin:0;font-size:12.5px;color:var(--ink-muted);">Pemesanan online untuk produk ini sedang tidak aktif.</p>`
+                }
+              </div>`
+        }
 
         <div class="pdp-description">
           <strong style="display:block;color:var(--ink-primary);margin-bottom:6px;">Deskripsi Lengkap Produk</strong>
@@ -1091,6 +1136,10 @@ function renderPdp() {
 function addToCart(productId, variant = '', qty = 1, openDrawerAfter = false) {
   const prod = state.products.find((p) => p.id === productId);
   if (!prod) return;
+  if (!canOrderViaWebsite(prod)) {
+    showToast('Produk ini hanya tersedia melalui Blibli.', 'error');
+    return;
+  }
   const chosenVariant = variant || getProductVariants(prod)[0] || '';
   const key = `${prod.id}::${chosenVariant}`;
   const existing = state.cart.find((item) => item.key === key);
