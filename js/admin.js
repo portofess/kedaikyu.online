@@ -78,10 +78,60 @@ function buildBannerGradientCss(key = 'black') {
   return `linear-gradient(90deg, rgba(${g.rgb}, 0.97) 0%, rgba(${g.rgb}, 0.90) 40%, rgba(${g.rgb}, 0.52) 64%, rgba(${g.rgb}, 0.06) 100%)`;
 }
 
+const BANNER_PRODUCT_THEMES = [
+  { key: 'theme-cream', label: 'Merah-Oranye', bg: 'linear-gradient(135deg, #D71920 0%, #F25C19 100%)', text: '#FFFFFF' },
+  { key: 'theme-rose', label: 'Rose Lembut', bg: 'linear-gradient(135deg, #FFF1EE 0%, #FFDCD7 100%)', text: '#111111' },
+  { key: 'theme-warm', label: 'Krem Hangat', bg: 'linear-gradient(135deg, #FFF5EC 0%, #FFE2CC 100%)', text: '#111111' },
+];
+
+function getBannerProductTheme(key = 'theme-cream') {
+  return BANNER_PRODUCT_THEMES.find((t) => t.key === key) || BANNER_PRODUCT_THEMES[0];
+}
+
+function buildDefaultBannerSlides() {
+  const products = Array.isArray(state.data?.products) ? state.data.products : [];
+  const picked = products.filter((p) => p.is_bestseller || p.is_new).slice(0, 5);
+  const source = picked.length ? picked : products.slice(0, 5);
+  return source.map((prod, idx) => {
+    const disc = calcDiscountPercent(prod.price, prod.original_price);
+    const badgeLabel = prod.is_bestseller ? 'MENU FAVORIT' : disc > 0 ? `HEMAT ${disc}%` : 'MENU BARU';
+    return {
+      id: `default-${prod.id}`,
+      layout: 'product',
+      theme: BANNER_PRODUCT_THEMES[idx % BANNER_PRODUCT_THEMES.length].key,
+      product_id: prod.id,
+      badge: badgeLabel,
+      title: String(prod.name || '').replace(/\s*\([^)]*\)\s*$/, ''),
+      subtitle: prod.short_desc || prod.description || '',
+      price: Number(prod.price) || 0,
+      image: safeUrl((prod.images_json || [])[0], 'assets/images/tahu-bumbu-original.jpg'),
+      cta_text: 'Pesan Sekarang →',
+      cta_link: 'menu.html',
+    };
+  });
+}
+
 function getBannerSlidesList() {
-  return Array.isArray(state.data?.settings?.banner_slides_json)
+  const raw = Array.isArray(state.data?.settings?.banner_slides_json)
     ? state.data.settings.banner_slides_json.filter(Boolean)
     : [];
+  if (raw.length > 0 && raw.every((s) => s.hidden)) return [];
+  if (raw.length > 0) return raw.filter((s) => !s.hidden && (s.title || s.image));
+  return buildDefaultBannerSlides();
+}
+
+function isBannerSlidesCleared() {
+  const raw = Array.isArray(state.data?.settings?.banner_slides_json)
+    ? state.data.settings.banner_slides_json.filter(Boolean)
+    : [];
+  return raw.length > 0 && raw.every((s) => s.hidden);
+}
+
+function persistBannerSlides(list) {
+  const clean = list.filter((s) => s && !s.hidden);
+  return saveStoreSettings({
+    banner_slides_json: clean.length > 0 ? clean : [{ id: '__empty__', hidden: true }],
+  });
 }
 
 function splitTwoToneTitle(rawTitle) {
@@ -547,7 +597,8 @@ function renderVisualEditor(host) {
       ${renderTestimonialsBand()}
     `;
   } else if (vp === 'menu') {
-    const customBanners = getBannerSlidesList();
+    const activeBanners = getBannerSlidesList();
+    const bannersCleared = isBannerSlidesCleared();
     pageBodyHtml = `
       <section class="page-intro">
         <div class="container">
@@ -562,36 +613,63 @@ function renderVisualEditor(host) {
           <div class="panel-card" style="margin-bottom:0;">
             <div class="section-header" style="margin-bottom:14px;">
               <div>
-                <h2 class="section-title" style="font-size:18px;">Banner Slideshow Gradasi (${customBanners.length})</h2>
+                <h2 class="section-title" style="font-size:18px;">Banner Slideshow Aktif (${activeBanners.length})</h2>
                 <p class="section-sub">${
-                  customBanners.length
-                    ? 'Banner custom aktif menggantikan slideshow produk default di halaman Produk.'
-                    : 'Saat ini masih kosong sehingga tampilan toko tetap memakai slideshow produk default. Klik + untuk mengaktifkan banner custom.'
+                  bannersCleared
+                    ? 'Semua banner sedang dihapus sehingga slideshow disembunyikan di halaman Produk.'
+                    : 'Semua banner yang tampil di toko (default maupun custom) ditampilkan di sini. Klik banner untuk edit atau tekan Hapus jika tidak terpakai lagi.'
                 }</p>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" data-ve-add="banner">+ Tambah Banner</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${bannersCleared ? `<button type="button" class="btn btn-outline btn-sm" id="restoreDefaultBannersBtn">↺ Tampilkan Default</button>` : ''}
+                <button type="button" class="btn btn-primary btn-sm" data-ve-add="banner">+ Tambah Banner</button>
+              </div>
             </div>
             <div class="ve-banner-list">
-              ${customBanners
+              ${activeBanners
                 .map((sl, idx) => {
+                  const sid = sl.id || String(idx);
+                  const cleanTitle = String(sl.title || 'Tanpa Judul').replace(/\|/g, ' ').replace(/\n/g, ' ');
+                  if (sl.layout === 'product') {
+                    const th = getBannerProductTheme(sl.theme);
+                    const pImg = safeUrl(sl.image, 'assets/images/tahu-bumbu-original.jpg');
+                    const isDark = th.key === 'theme-cream';
+                    return `
+                      <div class="ve-banner-card-wrap">
+                        <button type="button" class="ve-banner-preview ve-banner-is-product ve-editable ${isSelected('banner', sid) ? 'is-selected' : ''}" style="background:${th.bg};color:${th.text};" data-edit-banner="${escapeHtml(sid)}">
+                          <span class="ve-tag">Edit Banner</span>
+                          <span class="ve-banner-text" style="color:${th.text};max-width:62%;">
+                            ${sl.badge ? `<span class="ve-banner-badge">${escapeHtml(sl.badge)}</span>` : ''}
+                            <strong>${escapeHtml(cleanTitle)}</strong>
+                            <small style="${isDark ? 'color:rgba(255,255,255,0.9);' : 'color:#52525B;'}">${escapeHtml(th.label)}${sl.price ? ` • ${escapeHtml(formatRupiah(sl.price))}` : ''}</small>
+                          </span>
+                          <span class="ve-banner-prod-thumb"><img src="${escapeHtml(pImg)}" alt="${escapeHtml(cleanTitle)}"></span>
+                        </button>
+                        <button type="button" class="ve-banner-del-btn" data-quick-del-banner="${escapeHtml(sid)}" title="Hapus banner ini">× Hapus</button>
+                      </div>
+                    `;
+                  }
                   const grad = getBannerGradientPreset(sl.gradient_color || 'black');
                   const bgImg = safeUrl(sl.image, '');
                   const fontCol = sl.text_color || grad.defaultFont;
                   return `
-                    <button type="button" class="ve-banner-preview ve-editable ${isSelected('banner', sl.id || idx) ? 'is-selected' : ''}" style="background-color:${grad.hex};" data-edit-banner="${escapeHtml(sl.id || String(idx))}">
-                      <span class="ve-tag">Edit / Hapus</span>
-                      ${bgImg ? `<img class="ve-banner-bg" src="${escapeHtml(bgImg)}" alt="${escapeHtml(sl.title || 'Banner')}">` : ''}
-                      <span class="ve-banner-grad" style="background:${buildBannerGradientCss(sl.gradient_color || 'black')};"></span>
-                      <span class="ve-banner-text" style="color:${escapeHtml(fontCol)};">
-                        ${sl.badge ? `<span class="ve-banner-badge">${escapeHtml(sl.badge)}</span>` : ''}
-                        <strong>${escapeHtml((sl.title || 'Tanpa Judul').replace(/\|/g, ' ').replace(/\n/g, ' '))}</strong>
-                        <small>${escapeHtml(grad.label)} • ${escapeHtml(sl.subtitle || 'Klik untuk ubah gambar, gradasi & teks')}</small>
-                      </span>
-                    </button>
+                    <div class="ve-banner-card-wrap">
+                      <button type="button" class="ve-banner-preview ve-editable ${isSelected('banner', sid) ? 'is-selected' : ''}" style="background-color:${grad.hex};" data-edit-banner="${escapeHtml(sid)}">
+                        <span class="ve-tag">Edit Banner</span>
+                        ${bgImg ? `<img class="ve-banner-bg" src="${escapeHtml(bgImg)}" alt="${escapeHtml(cleanTitle)}">` : ''}
+                        <span class="ve-banner-grad" style="background:${buildBannerGradientCss(sl.gradient_color || 'black')};"></span>
+                        <span class="ve-banner-text" style="color:${escapeHtml(fontCol)};">
+                          ${sl.badge ? `<span class="ve-banner-badge">${escapeHtml(sl.badge)}</span>` : ''}
+                          <strong>${escapeHtml(cleanTitle)}</strong>
+                          <small>Gradasi ${escapeHtml(grad.label)} • ${escapeHtml(sl.subtitle || 'Banner Custom')}</small>
+                        </span>
+                      </button>
+                      <button type="button" class="ve-banner-del-btn" data-quick-del-banner="${escapeHtml(sid)}" title="Hapus banner ini">× Hapus</button>
+                    </div>
                   `;
                 })
                 .join('')}
-              <button type="button" class="ve-add-tile ve-add-tile-sm" data-ve-add="banner" style="min-height:112px;">
+              <button type="button" class="ve-add-tile ve-add-tile-sm" data-ve-add="banner" style="min-height:118px;">
                 <span class="ve-add-plus" style="width:40px;height:40px;font-size:22px;">+</span>
                 <span>Tambah Banner Custom</span>
                 <span style="font-size:11.5px;font-weight:500;color:var(--ink-muted);text-align:center;">Upload gambar belakang + gradasi kiri ke kanan</span>
@@ -906,13 +984,20 @@ function renderInspectorContent() {
       text_color: '#FFFFFF',
     };
     const grad = getBannerGradientPreset(db.gradient_color);
+    const prodTheme = getBannerProductTheme(db.theme || 'theme-cream');
     const bgImg = safeUrl(db.image, '');
     const [pt1, pt2] = splitTwoToneTitle(db.title || 'Judul Banner');
-    return `
-      ${head(db.id ? 'Edit Banner Slideshow' : 'Tambah Banner Slideshow')}
-      <form id="insBannerForm" style="display:contents;">
-        <div class="ve-sidebar-body">
-          <div class="ve-banner-mini-stage" id="ibPreviewStage" style="background-color:${grad.hex};">
+    const previewHtml =
+      db.layout === 'product'
+        ? `<div class="ve-banner-mini-stage" id="ibPreviewStage" style="background:${prodTheme.bg};justify-content:space-between;gap:10px;">
+            <div class="ve-banner-mini-content" id="ibPreviewText" style="color:${prodTheme.text};max-width:62%;">
+              ${db.badge ? `<span class="ve-banner-badge">${escapeHtml(db.badge)}</span>` : ''}
+              <strong id="ibPrevTitle">${escapeHtml(pt1)}${pt2 ? ` <span style="opacity:.9">${escapeHtml(pt2)}</span>` : ''}</strong>
+              <small id="ibPrevSub">${escapeHtml(db.subtitle || '')}</small>
+            </div>
+            <span class="ve-banner-prod-thumb"><img src="${escapeHtml(bgImg || 'assets/images/tahu-bumbu-original.jpg')}" alt="Preview Banner"></span>
+          </div>`
+        : `<div class="ve-banner-mini-stage" id="ibPreviewStage" style="background-color:${grad.hex};">
             ${bgImg ? `<img class="ve-banner-bg" src="${escapeHtml(bgImg)}" alt="Preview Banner">` : ''}
             <span class="ve-banner-grad" id="ibPreviewGrad" style="background:${buildBannerGradientCss(db.gradient_color)};"></span>
             <div class="ve-banner-mini-content" id="ibPreviewText" style="color:${escapeHtml(db.text_color || grad.defaultFont)};">
@@ -920,7 +1005,12 @@ function renderInspectorContent() {
               <strong id="ibPrevTitle">${escapeHtml(pt1)}${pt2 ? ` <span style="opacity:.9">${escapeHtml(pt2)}</span>` : ''}</strong>
               <small id="ibPrevSub">${escapeHtml(db.subtitle || '')}</small>
             </div>
-          </div>
+          </div>`;
+    return `
+      ${head(db.id ? 'Edit Banner Slideshow' : 'Tambah Banner Slideshow')}
+      <form id="insBannerForm" style="display:contents;">
+        <div class="ve-sidebar-body">
+          ${previewHtml}
 
           <div class="form-group">
             <label class="form-label" for="ibFile">Upload Gambar Latar Banner (Tanpa Crop)</label>
@@ -933,36 +1023,55 @@ function renderInspectorContent() {
           </div>
 
           <div class="form-group">
-            <label class="form-label">Warna Gradasi (Kiri → Kanan)</label>
-            <div class="ve-chip-grid">
-              ${BANNER_GRADIENT_PRESETS.map(
-                (g) => `
-                  <button type="button" class="ve-swatch-btn ${db.gradient_color === g.key ? 'is-active' : ''}" data-ib-grad="${g.key}">
-                    <span class="ve-swatch-dot" style="background:${g.hex};${g.key === 'white' ? 'border:1px solid #D4D4D8;' : ''}"></span>
-                    ${escapeHtml(g.label)}
-                  </button>
-                `
-              ).join('')}
+            <label class="form-label">Tipe Tampilan Banner</label>
+            <div class="ve-chip-grid" style="grid-template-columns:1fr 1fr;">
+              <button type="button" class="ve-swatch-btn ${db.layout !== 'product' ? 'is-active' : ''}" data-ib-layout="custom">Latar + Gradasi</button>
+              <button type="button" class="ve-swatch-btn ${db.layout === 'product' ? 'is-active' : ''}" data-ib-layout="product">Foto Kanan (Default)</button>
             </div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">Warna Font Teks</label>
-            <div class="ve-chip-grid" style="margin-bottom:8px;">
-              ${BANNER_FONT_PRESETS.map(
-                (f) => `
-                  <button type="button" class="ve-swatch-btn ${(db.text_color || '').toLowerCase() === f.hex.toLowerCase() ? 'is-active' : ''}" data-ib-font="${f.hex}">
-                    <span class="ve-swatch-dot" style="background:${f.hex};${f.hex === '#FFFFFF' ? 'border:1px solid #D4D4D8;' : ''}"></span>
-                    ${escapeHtml(f.label)}
-                  </button>
-                `
-              ).join('')}
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <input id="ibFontColor" type="color" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(db.text_color || '') ? db.text_color : grad.defaultFont)}" style="width:42px;height:36px;padding:2px;border-radius:8px;border:1px solid var(--border-input);background:#fff;cursor:pointer;">
-              <span style="font-size:12px;color:var(--ink-muted);">Atau pilih warna font custom</span>
-            </div>
-          </div>
+          ${
+            db.layout === 'product'
+              ? `<div class="form-group">
+                  <label class="form-label">Tema Warna Banner</label>
+                  <div class="ve-chip-grid" style="grid-template-columns:repeat(3,1fr);">
+                    ${BANNER_PRODUCT_THEMES.map(
+                      (t) => `<button type="button" class="ve-swatch-btn ${(db.theme || 'theme-cream') === t.key ? 'is-active' : ''}" data-ib-theme="${t.key}">${escapeHtml(t.label)}</button>`
+                    ).join('')}
+                  </div>
+                </div>`
+              : `<div class="form-group">
+                  <label class="form-label">Warna Gradasi (Kiri → Kanan)</label>
+                  <div class="ve-chip-grid">
+                    ${BANNER_GRADIENT_PRESETS.map(
+                      (g) => `
+                        <button type="button" class="ve-swatch-btn ${db.gradient_color === g.key ? 'is-active' : ''}" data-ib-grad="${g.key}">
+                          <span class="ve-swatch-dot" style="background:${g.hex};${g.key === 'white' ? 'border:1px solid #D4D4D8;' : ''}"></span>
+                          ${escapeHtml(g.label)}
+                        </button>
+                      `
+                    ).join('')}
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Warna Font Teks</label>
+                  <div class="ve-chip-grid" style="margin-bottom:8px;">
+                    ${BANNER_FONT_PRESETS.map(
+                      (f) => `
+                        <button type="button" class="ve-swatch-btn ${(db.text_color || '').toLowerCase() === f.hex.toLowerCase() ? 'is-active' : ''}" data-ib-font="${f.hex}">
+                          <span class="ve-swatch-dot" style="background:${f.hex};${f.hex === '#FFFFFF' ? 'border:1px solid #D4D4D8;' : ''}"></span>
+                          ${escapeHtml(f.label)}
+                        </button>
+                      `
+                    ).join('')}
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <input id="ibFontColor" type="color" value="${escapeHtml(/^#[0-9a-fA-F]{6}$/.test(db.text_color || '') ? db.text_color : grad.defaultFont)}" style="width:42px;height:36px;padding:2px;border-radius:8px;border:1px solid var(--border-input);background:#fff;cursor:pointer;">
+                    <span style="font-size:12px;color:var(--ink-muted);">Atau pilih warna font custom</span>
+                  </div>
+                </div>`
+          }
 
           <div class="form-group"><label class="form-label" for="ibBadge">Label Badge Kecil</label><input class="form-input" id="ibBadge" value="${escapeHtml(db.badge || '')}" placeholder="Contoh: PROMO SPESIAL"></div>
           <div class="form-group"><label class="form-label" for="ibTitle">Judul Banner * (gunakan | untuk baris ke-2)</label><input class="form-input" id="ibTitle" required value="${escapeHtml(db.title || '')}" placeholder="Contoh: Tahu Bumbu|Racikan Khas Kedai-Q"></div>
@@ -1267,6 +1376,36 @@ function bindVisualEditorEvents() {
     el.addEventListener('click', () => openInspector({ kind: 'banner', id: el.dataset.editBanner }));
   });
 
+  document.querySelectorAll('[data-quick-del-banner]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const targetId = btn.dataset.quickDelBanner;
+      if (!confirm('Hapus banner ini dari slideshow halaman Produk?')) return;
+      const list = getBannerSlidesList().filter((sl, idx) => String(sl.id || idx) !== String(targetId));
+      try {
+        await persistBannerSlides(list);
+        if (state.inspector?.kind === 'banner' && String(state.inspector.id) === String(targetId)) {
+          state.inspector = null;
+          state.draftBanner = null;
+        }
+        await loadAndRender();
+        showToast('Banner berhasil dihapus.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  });
+
+  document.getElementById('restoreDefaultBannersBtn')?.addEventListener('click', async () => {
+    try {
+      await saveStoreSettings({ banner_slides_json: [] });
+      await loadAndRender();
+      showToast('Banner default ditampilkan kembali.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   document.querySelectorAll('[data-edit-text]').forEach((el) => {
     el.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1345,6 +1484,25 @@ function bindVisualEditorEvents() {
       renderShell();
     });
 
+    document.querySelectorAll('[data-ib-layout]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncBannerDraft();
+        state.draftBanner.layout = btn.dataset.ibLayout;
+        if (state.draftBanner.layout === 'product' && !state.draftBanner.theme) {
+          state.draftBanner.theme = 'theme-cream';
+        }
+        renderShell();
+      });
+    });
+
+    document.querySelectorAll('[data-ib-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncBannerDraft();
+        state.draftBanner.theme = btn.dataset.ibTheme;
+        renderShell();
+      });
+    });
+
     document.querySelectorAll('[data-ib-grad]').forEach((btn) => {
       btn.addEventListener('click', () => {
         syncBannerDraft();
@@ -1384,7 +1542,7 @@ function bindVisualEditorEvents() {
       if (existingIdx >= 0 && ins.id !== null) list[existingIdx] = slideObj;
       else list.push(slideObj);
       try {
-        await saveStoreSettings({ banner_slides_json: list });
+        await persistBannerSlides(list);
         state.inspector = null;
         state.draftBanner = null;
         await loadAndRender();
@@ -1397,7 +1555,7 @@ function bindVisualEditorEvents() {
     document.getElementById('insBannerDelBtn')?.addEventListener('click', async () => {
       if (!confirm('Hapus banner slideshow ini?')) return;
       const list = getBannerSlidesList().filter((sl, idx) => String(sl.id || idx) !== String(ins.id));
-      await saveStoreSettings({ banner_slides_json: list });
+      await persistBannerSlides(list);
       state.inspector = null;
       state.draftBanner = null;
       await loadAndRender();

@@ -537,6 +537,29 @@ function buildBannerGradient(colorKey = 'black') {
   };
 }
 
+function buildDefaultProductSlides() {
+  const picked = state.products.filter((p) => p.is_bestseller || p.is_new).slice(0, 5);
+  const source = picked.length ? picked : state.products.slice(0, 5);
+  const themes = ['theme-cream', 'theme-rose', 'theme-warm'];
+  return source.map((prod, idx) => {
+    const disc = calcDiscountPercent(prod.price, prod.original_price);
+    const badgeLabel = prod.is_bestseller ? 'MENU FAVORIT' : disc > 0 ? `HEMAT ${disc}%` : 'MENU BARU';
+    return {
+      id: `default-${prod.id}`,
+      layout: 'product',
+      theme: themes[idx % themes.length],
+      product_id: prod.id,
+      badge: badgeLabel,
+      title: String(prod.name || '').replace(/\s*\([^)]*\)\s*$/, ''),
+      subtitle: prod.short_desc || prod.description || '',
+      price: Number(prod.price) || 0,
+      image: safeUrl(getProductImages(prod)[0], 'assets/images/tahu-bumbu-original.jpg'),
+      cta_text: 'Pesan Sekarang →',
+      cta_link: 'menu.html',
+    };
+  });
+}
+
 function initMenuSlideshow() {
   const track = document.getElementById('menuSlidesTrack');
   const dotsWrap = document.getElementById('slideDots');
@@ -544,128 +567,119 @@ function initMenuSlideshow() {
   const container = document.getElementById('menuSlideshow');
   if (!track || !container) return;
 
-  const customSlides = Array.isArray(state.settings?.banner_slides_json)
-    ? state.settings.banner_slides_json.filter((s) => s && (s.title || s.image))
+  const rawSlides = Array.isArray(state.settings?.banner_slides_json)
+    ? state.settings.banner_slides_json.filter(Boolean)
     : [];
+  const explicitlyCleared = rawSlides.length > 0 && rawSlides.every((s) => s.hidden);
+  const wrap = container.closest('.menu-slideshow-wrap');
 
-  if (customSlides.length > 0) {
-    state.slideshow.slides = customSlides;
-    state.slideshow.index = 0;
+  if (explicitlyCleared) {
+    if (wrap) wrap.style.display = 'none';
+    return;
+  }
 
-    track.innerHTML = customSlides
-      .map((sl) => {
-        const bgImg = safeUrl(sl.image, '');
-        const grad = buildBannerGradient(sl.gradient_color || 'black');
-        const fontColor = /^#[0-9a-fA-F]{3,8}$/.test(String(sl.text_color || '').trim())
-          ? sl.text_color.trim()
-          : sl.gradient_color === 'white'
-            ? '#111111'
-            : '#FFFFFF';
-        const isLightGrad = sl.gradient_color === 'white';
-        const [t1, t2] = splitTwoToneTitle(sl.title || 'Promo Kedai-Q');
+  const activeSlides = rawSlides.length > 0
+    ? rawSlides.filter((s) => !s.hidden && (s.title || s.image))
+    : buildDefaultProductSlides();
+
+  if (!activeSlides.length) {
+    if (wrap) wrap.style.display = 'none';
+    return;
+  }
+
+  if (wrap) wrap.style.display = '';
+  state.slideshow.slides = activeSlides;
+  state.slideshow.index = 0;
+
+  track.innerHTML = activeSlides
+    .map((sl, idx) => {
+      if (sl.layout === 'product') {
+        const img = safeUrl(sl.image, 'assets/images/tahu-bumbu-original.jpg');
+        const themeClass = ['theme-cream', 'theme-rose', 'theme-warm'].includes(sl.theme)
+          ? sl.theme
+          : ['theme-cream', 'theme-rose', 'theme-warm'][idx % 3];
+        const [t1, t2] = splitTwoToneTitle(sl.title || 'Menu Kedai-Q');
         const ctaText = sl.cta_text || 'Pesan Sekarang →';
-        const ctaHref = safeBannerHref(sl.cta_link, '#catalog');
+        const ctaAction = sl.product_id && state.products.some((p) => p.id === sl.product_id)
+          ? `<button type="button" class="btn btn-primary btn-pill btn-sm" data-open-pdp="${escapeHtml(sl.product_id)}">${escapeHtml(ctaText)}</button>`
+          : `<a href="${escapeHtml(safeBannerHref(sl.cta_link, '#catalog'))}" class="btn btn-primary btn-pill btn-sm">${escapeHtml(ctaText)}</a>`;
+        const mediaAction = sl.product_id && state.products.some((p) => p.id === sl.product_id)
+          ? `data-open-pdp="${escapeHtml(sl.product_id)}" style="cursor:pointer;"`
+          : '';
         return `
-          <div class="menu-slide is-custom-banner" style="background-color:${grad.bgHex};">
-            ${bgImg ? `<img class="menu-slide-bg-img" src="${escapeHtml(bgImg)}" alt="${escapeHtml(sl.title || 'Banner Kedai-Q')}">` : ''}
-            <span class="menu-slide-gradient" style="background:${grad.css};" aria-hidden="true"></span>
-            <div class="menu-slide-content" style="color:${escapeHtml(fontColor)};">
+          <div class="menu-slide ${themeClass}">
+            <div>
               ${sl.badge ? `<span class="menu-slide-badge">${escapeHtml(sl.badge)}</span>` : ''}
               <h2 class="menu-slide-title">${escapeHtml(t1)}${t2 ? `<span>${escapeHtml(t2)}</span>` : ''}</h2>
               ${sl.subtitle ? `<p class="menu-slide-desc">${escapeHtml(sl.subtitle)}</p>` : ''}
               <div class="menu-slide-actions">
-                <a href="${escapeHtml(ctaHref)}" class="btn ${isLightGrad ? 'btn-primary' : 'btn-white'} btn-pill btn-sm">${escapeHtml(ctaText)}</a>
-              </div>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
-
-    if (dotsWrap) {
-      dotsWrap.innerHTML = customSlides
-        .map((_, i) => `<button type="button" class="slide-dot ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}" aria-label="Slide ${i + 1}"></button>`)
-        .join('');
-    }
-
-    if (thumbsWrap) {
-      const fallbackImg = safeUrl(state.settings?.hero_image, 'assets/images/hero-tahu-bumbu.jpg');
-      thumbsWrap.innerHTML = customSlides
-        .map((sl, i) => {
-          const thumbImg = safeUrl(sl.image, fallbackImg);
-          const cleanTitle = String(sl.title || `Banner ${i + 1}`).replace(/\|/g, ' ').replace(/\n/g, ' ');
-          return `
-            <button type="button" class="slide-thumb-btn ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}">
-              <span class="slide-thumb-img no-crop-frame">
-                <img src="${escapeHtml(thumbImg)}" alt="${escapeHtml(cleanTitle)}">
-              </span>
-              <span class="slide-thumb-text">
-                ${escapeHtml(cleanTitle)}
-                ${sl.badge ? `<span class="slide-thumb-price">${escapeHtml(sl.badge)}</span>` : ''}
-              </span>
-            </button>
-          `;
-        })
-        .join('');
-    }
-  } else {
-    const picked = state.products.filter((p) => p.is_bestseller || p.is_new).slice(0, 5);
-    state.slideshow.slides = picked.length ? picked : state.products.slice(0, 5);
-    state.slideshow.index = 0;
-
-    const themes = ['theme-cream', 'theme-rose', 'theme-warm'];
-
-    track.innerHTML = state.slideshow.slides
-      .map((prod, idx) => {
-        const img = safeUrl(getProductImages(prod)[0], 'assets/images/tahu-bumbu-original.jpg');
-        const disc = calcDiscountPercent(prod.price, prod.original_price);
-        const badgeLabel = prod.is_bestseller ? 'MENU FAVORIT' : disc > 0 ? `HEMAT ${disc}%` : 'MENU BARU';
-        const [t1, t2] = splitTwoToneTitle(prod.name.replace(/\s*\([^)]*\)\s*$/, ''));
-        return `
-          <div class="menu-slide ${themes[idx % themes.length]}">
-            <div>
-              <span class="menu-slide-badge">${escapeHtml(badgeLabel)}</span>
-              <h2 class="menu-slide-title">${escapeHtml(t1)}${t2 ? `<span>${escapeHtml(t2)}</span>` : ''}</h2>
-              <p class="menu-slide-desc">${escapeHtml(prod.short_desc || prod.description)}</p>
-              <div class="menu-slide-actions">
-                <button type="button" class="btn btn-primary btn-pill btn-sm" data-open-pdp="${escapeHtml(prod.id)}">Pesan Sekarang →</button>
-                <span class="menu-slide-price tabular-nums">${formatRupiah(prod.price)}</span>
+                ${ctaAction}
+                ${sl.price ? `<span class="menu-slide-price tabular-nums">${formatRupiah(sl.price)}</span>` : ''}
               </div>
             </div>
             <div class="menu-slide-visual">
-              <div class="menu-slide-imgbox no-crop-frame" data-open-pdp="${escapeHtml(prod.id)}" style="cursor:pointer;">
-                <img src="${escapeHtml(img)}" alt="${escapeHtml(prod.name)}">
+              <div class="menu-slide-imgbox no-crop-frame" ${mediaAction}>
+                <img src="${escapeHtml(img)}" alt="${escapeHtml(sl.title || 'Banner Kedai-Q')}">
               </div>
             </div>
           </div>
         `;
+      }
+
+      const bgImg = safeUrl(sl.image, '');
+      const grad = buildBannerGradient(sl.gradient_color || 'black');
+      const fontColor = /^#[0-9a-fA-F]{3,8}$/.test(String(sl.text_color || '').trim())
+        ? sl.text_color.trim()
+        : sl.gradient_color === 'white'
+          ? '#111111'
+          : '#FFFFFF';
+      const isLightGrad = sl.gradient_color === 'white';
+      const [t1, t2] = splitTwoToneTitle(sl.title || 'Promo Kedai-Q');
+      const ctaText = sl.cta_text || 'Pesan Sekarang →';
+      const ctaHref = safeBannerHref(sl.cta_link, '#catalog');
+      return `
+        <div class="menu-slide is-custom-banner" style="background-color:${grad.bgHex};">
+          ${bgImg ? `<img class="menu-slide-bg-img" src="${escapeHtml(bgImg)}" alt="${escapeHtml(sl.title || 'Banner Kedai-Q')}">` : ''}
+          <span class="menu-slide-gradient" style="background:${grad.css};" aria-hidden="true"></span>
+          <div class="menu-slide-content" style="color:${escapeHtml(fontColor)};">
+            ${sl.badge ? `<span class="menu-slide-badge">${escapeHtml(sl.badge)}</span>` : ''}
+            <h2 class="menu-slide-title">${escapeHtml(t1)}${t2 ? `<span>${escapeHtml(t2)}</span>` : ''}</h2>
+            ${sl.subtitle ? `<p class="menu-slide-desc">${escapeHtml(sl.subtitle)}</p>` : ''}
+            <div class="menu-slide-actions">
+              <a href="${escapeHtml(ctaHref)}" class="btn ${isLightGrad ? 'btn-primary' : 'btn-white'} btn-pill btn-sm">${escapeHtml(ctaText)}</a>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  if (dotsWrap) {
+    dotsWrap.innerHTML = activeSlides
+      .map((_, i) => `<button type="button" class="slide-dot ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}" aria-label="Slide ${i + 1}"></button>`)
+      .join('');
+  }
+
+  if (thumbsWrap) {
+    const fallbackImg = safeUrl(state.settings?.hero_image, 'assets/images/hero-tahu-bumbu.jpg');
+    thumbsWrap.innerHTML = activeSlides
+      .map((sl, i) => {
+        const thumbImg = safeUrl(sl.image, fallbackImg);
+        const cleanTitle = String(sl.title || `Banner ${i + 1}`).replace(/\|/g, ' ').replace(/\n/g, ' ');
+        const subMeta = sl.layout === 'product' && sl.price ? formatRupiah(sl.price) : sl.badge || '';
+        return `
+          <button type="button" class="slide-thumb-btn ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}">
+            <span class="slide-thumb-img no-crop-frame">
+              <img src="${escapeHtml(thumbImg)}" alt="${escapeHtml(cleanTitle)}">
+            </span>
+            <span class="slide-thumb-text">
+              ${escapeHtml(cleanTitle)}
+              ${subMeta ? `<span class="slide-thumb-price tabular-nums">${escapeHtml(subMeta)}</span>` : ''}
+            </span>
+          </button>
+        `;
       })
       .join('');
-
-    if (dotsWrap) {
-      dotsWrap.innerHTML = state.slideshow.slides
-        .map((_, i) => `<button type="button" class="slide-dot ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}" aria-label="Slide ${i + 1}"></button>`)
-        .join('');
-    }
-
-    if (thumbsWrap) {
-      thumbsWrap.innerHTML = state.slideshow.slides
-        .map((prod, i) => {
-          const img = safeUrl(getProductImages(prod)[0], 'assets/images/tahu-bumbu-original.jpg');
-          return `
-            <button type="button" class="slide-thumb-btn ${i === 0 ? 'is-active' : ''}" data-slide-to="${i}">
-              <span class="slide-thumb-img no-crop-frame">
-                <img src="${escapeHtml(img)}" alt="${escapeHtml(prod.name)}">
-              </span>
-              <span class="slide-thumb-text">
-                ${escapeHtml(prod.name.replace(/\s*\([^)]*\)\s*$/, ''))}
-                <span class="slide-thumb-price tabular-nums">${formatRupiah(prod.price)}</span>
-              </span>
-            </button>
-          `;
-        })
-        .join('');
-    }
   }
 
   const goTo = (nextIdx) => {
